@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>微信聊天统计</title>
+<script src="echarts.min.js"></script>
+<script src="lucide.min.js"></script>
+<script src="screen.js"></script>
+<script src="scroll.js"></script>
+<style>
+:root{--bg:#edf6fa;--card:rgba(255,255,255,.68);--card2:rgba(230,242,248,.76);--line:#d0e1e9;--tx:#173344;--tx2:#5e7787;--acc:#2189b4;--acc2:#399c85;--ok:#27866b;--warn:#ae742c;--err:#bd4d58;--side:rgba(249,253,255,.8);--shadow:0 8px 24px rgba(22,52,67,.08);--heat1:#d8edf0;--heat2:#b3dce2;--heat3:#83c3ce;--heat4:#4ca5b5;--heat5:#237f94}
+body[data-theme="graphite"]{--bg:#111314;--card:rgba(31,34,35,.72);--card2:rgba(44,47,48,.78);--line:#484d4e;--tx:#edf0ef;--tx2:#a7aeae;--acc:#79c4ca;--acc2:#a4c594;--ok:#83c594;--warn:#e1b66e;--err:#e28b91;--side:rgba(26,29,30,.82);--shadow:0 8px 24px rgba(0,0,0,.22);--heat1:#344442;--heat2:#466657;--heat3:#5e8971;--heat4:#7aae80;--heat5:#a1cd86}
+body[data-theme="mint"]{--bg:#eff7f1;--card:rgba(255,255,255,.68);--card2:rgba(231,242,233,.76);--line:#ceded2;--tx:#24392d;--tx2:#667c6c;--acc:#4b9368;--acc2:#85a967;--ok:#428565;--warn:#b27c3a;--err:#b6575c;--side:rgba(250,253,250,.8);--shadow:0 8px 24px rgba(31,67,42,.08);--heat1:#dceee0;--heat2:#bbdfc5;--heat3:#8bc89a;--heat4:#60ac75;--heat5:#388c58}
+body[data-theme="smoke"]{--bg:#1b1c1c;--card:rgba(38,40,40,.72);--card2:rgba(52,54,54,.78);--line:#565858;--tx:#f0f0ed;--tx2:#b4b5af;--acc:#c1c5bd;--acc2:#93aaa0;--ok:#88b89c;--warn:#d6b678;--err:#df9292;--side:rgba(31,32,32,.82);--shadow:0 8px 24px rgba(0,0,0,.24);--heat1:#3e4944;--heat2:#58675d;--heat3:#718374;--heat4:#91a28a;--heat5:#b2c59e}
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
+body{--page-overlay:color-mix(in srgb,var(--bg) 28%,transparent);background-color:var(--bg);background-image:linear-gradient(var(--page-overlay),var(--page-overlay)),var(--custom-bg,linear-gradient(145deg,var(--bg),var(--card2)));background-position:center;background-size:cover;background-attachment:fixed;color:var(--tx);font-family:"Segoe UI","Microsoft YaHei",sans-serif;height:100vh;overflow:hidden;transition:background-color .2s,color .2s}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2c3850;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#3a4a6a}
+.layout{display:flex;height:100vh}
+/* 左侧会话栏 */
+.side{width:300px;min-width:300px;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.side h1{font-size:16px;padding:16px 16px 10px;color:var(--acc);font-weight:700}
+.side .sub{font-size:11px;color:var(--tx2);padding:0 16px 12px}
+.searchbox{margin:0 12px 10px;position:relative}
+.searchbox input{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:8px 12px;font-size:13px;outline:none;transition:.2s}
+.searchbox input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
+.chatlist{flex:1;overflow-y:auto;padding:0 8px 12px}
+.chatitem{padding:10px 12px;border-radius:10px;cursor:pointer;margin-bottom:2px;transition:.18s;border:1px solid transparent}
+.chatitem:hover{background:var(--card2);transform:translateX(2px)}
+.chatitem.active{background:linear-gradient(90deg,rgba(79,140,255,.14),rgba(124,92,255,.08));border-color:var(--acc)}
+.chatitem .nm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatitem .ct{font-size:11px;color:var(--tx2);margin-top:3px;display:flex;justify-content:space-between}
+.chatitem .ct .bar{height:3px;background:var(--line);border-radius:2px;margin-top:5px;overflow:hidden}
+.chatitem .ct .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .4s}
+.side .foot{padding:10px 14px;font-size:11px;color:var(--tx2);border-top:1px solid var(--line)}
+.side .foot .btn{display:inline-block;background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;margin:2px 2px 0 0;transition:.18s}
+.side .foot .btn:hover{border-color:var(--acc);background:rgba(79,140,255,.12)}
+/* 主区 */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{min-height:56px;background:var(--side);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 20px;gap:14px}
+.topbar .title{font-size:16px;font-weight:700;color:var(--acc)}
+.topbar .selchat{font-size:13px;color:var(--tx2);flex:1;min-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;gap:2px;height:44px;background:var(--card);border-bottom:1px solid var(--line);padding:0 12px;align-items:center}
+.tab{padding:8px 18px;font-size:13px;color:var(--tx2);cursor:pointer;border-radius:8px 8px 0 0;border-bottom:2px solid transparent;user-select:none;transition:.18s}
+.tab:hover{color:var(--tx);background:rgba(255,255,255,.03)}
+.tab.active{color:var(--acc);border-bottom-color:var(--acc);background:rgba(79,140,255,.1)}
+.content{flex:1;overflow-y:auto;padding:18px 22px}
+.page{display:none}
+.page.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* 指标卡 */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:14px 16px;transition:.2s;box-shadow:var(--shadow);backdrop-filter:blur(3px)}
+.card:hover{border-color:#3a4a6a;box-shadow:0 6px 20px rgba(0,0,0,.3);transform:translateY(-2px)}
+.card .k{font-size:11px;color:var(--tx2);margin-bottom:6px}
+.card .v{font-size:20px;font-weight:700;color:var(--acc);overflow-wrap:anywhere}
+.card .v small{font-size:11px;color:var(--tx2);font-weight:400}
+.card .v.green{color:var(--ok)}.card .v.red{color:var(--err)}.card .v.yellow{color:var(--warn)}
+.reply-setting{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;color:var(--tx2);font-size:13px}
+.reply-setting input{width:90px;padding:6px 8px;background:var(--card);border:1px solid var(--line);border-radius:4px;color:var(--tx);font:inherit}
+.reply-setting output{color:var(--err)}
+/* 图表网格 */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.grid .full{grid-column:1/-1}
+.chartbox{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:14px;transition:.2s;backdrop-filter:blur(3px)}
+.chartbox:hover{border-color:#3a4a6a}
+.chartbox h3{font-size:13px;color:var(--tx2);margin-bottom:10px;font-weight:500}
+.chartbox .chart{width:100%;height:300px}
+.chartbox.tall .chart{height:380px}
+.calendar-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;color:var(--tx2);font-size:12px}
+.calendar-toolbar select{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:inherit}
+.calendar-toolbar .range-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.range-tools label{display:flex;align-items:center;gap:6px}
+.trend-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.trend-head h3{margin:0}
+.month-range-note{font-size:11px;color:var(--tx2)}
+.calendar-legend{display:flex;align-items:center;gap:5px}
+.calendar-swatch{width:14px;height:14px;border-radius:3px;background:var(--heat3)}
+.calendar-year{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.day-month{min-width:0}
+.day-month h4{font-size:12px;font-weight:600;color:var(--tx);margin-bottom:3px}
+.month-summary{font-size:10px;color:var(--tx2);line-height:1.5;min-height:30px;margin-bottom:5px;overflow-wrap:anywhere}
+.day-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.day-weekday{height:14px;text-align:center;color:var(--tx2);font-size:9px}
+.day-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;aspect-ratio:1;min-width:0;padding:0;border:1px solid transparent;border-radius:3px;background:var(--card2);color:var(--tx2);font:9px/1 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;cursor:default;overflow:hidden}
+.day-cell .day-count{font-size:8px;opacity:.9}
+.day-cell.empty{visibility:hidden}
+.day-cell[data-level="1"]{background:var(--heat1);color:var(--tx)}
+.day-cell[data-level="2"]{background:var(--heat2);color:var(--tx)}
+.day-cell[data-level="3"]{background:var(--heat3);color:var(--tx)}
+.day-cell[data-level="4"]{background:var(--heat4);color:#fff}
+.day-cell[data-level="5"]{background:var(--heat5);color:#fff}
+.day-cell:hover,.day-cell:focus-visible{border-color:#fff;outline:2px solid var(--warn);outline-offset:1px;z-index:2}
+#calendarTooltip{position:fixed;z-index:120;display:none;pointer-events:none;white-space:pre-line;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:9px 11px;color:var(--tx);font-size:12px;line-height:1.65;box-shadow:var(--shadow);backdrop-filter:blur(3px)}
+#calendarTooltip.show{display:block}
+/* 加载遮罩 */
+#loading{position:fixed;inset:0;background:rgba(15,20,32,.82);display:none;align-items:center;justify-content:center;z-index:99;flex-direction:column;gap:16px}
+#loading.show{display:flex}
+.spinner{width:44px;height:44px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loading .t{font-size:13px;color:var(--tx2)}
+/* 进度条 */
+.progress{height:6px;background:var(--card2);border-radius:3px;overflow:hidden;width:240px}
+.progress i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+/* 微信目录发现弹层 */
+#discoverModal{position:fixed;inset:0;background:rgba(15,20,32,.85);display:none;align-items:center;justify-content:center;z-index:100}
+#discoverModal.show{display:flex}
+#discoverModal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;width:min(780px,94vw);max-height:82vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#discoverModal .hd{padding:15px 20px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+#discoverModal .hd button{background:none;border:none;color:var(--tx2);font-size:18px;cursor:pointer;line-height:1;padding:0 4px}
+#discoverModal .bd{padding:14px 20px;overflow-y:auto;flex:1}
+.dc-item{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.dc-item .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dc-badge{display:inline-block;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:600;white-space:nowrap}
+.dc-badge.new{background:rgba(61,132,255,.18);color:#6ab0ff}
+.dc-badge.old{background:rgba(255,190,61,.16);color:#ffc45e}
+.dc-badge.jsonl{background:rgba(61,220,132,.16);color:var(--ok)}
+.dc-path{font-size:13px;font-weight:600;word-break:break-all}
+.dc-meta{font-size:11px;color:var(--tx2);margin-top:5px;word-break:break-all;line-height:1.6}
+.dc-acts{margin-top:9px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dc-acts .btn{padding:5px 13px;font-size:12px}
+.dc-none{font-size:11px;color:var(--tx2)}
+/* 搜索 */
+.searchbar{display:flex;gap:10px;margin-bottom:14px}
+.searchbar input{flex:1;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:9px 14px;font-size:13px;outline:none}
+.searchbar button{background:var(--acc);border:none;color:#fff;border-radius:8px;padding:0 22px;font-size:13px;cursor:pointer}
+.record-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;color:var(--tx2);font-size:12px}
+.record-filters label{display:flex;align-items:center;gap:5px}
+.record-filters select,.record-filters input{max-width:190px;min-width:0;min-height:34px;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:7px;font:inherit}
+.record-filters input[type=date]{width:142px}
+.record-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 10px;color:var(--tx2);font-size:12px}
+.record-analysis:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:10px 0 16px}
+#recordSummary{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin-bottom:0}
+.record-hidden[hidden]{display:none!important}
+.record-pages{display:flex;align-items:center;gap:8px}
+.record-pages button{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:6px 10px;cursor:pointer}
+.record-pages button:disabled{opacity:.45;cursor:default}
+.hits{max-height:660px;overflow-y:auto}
+.hit{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:12px 14px;margin-bottom:8px;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.hit .hit-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.hit .tm{font-size:11px;color:var(--tx2)}
+.hit .who{color:var(--acc);font-weight:600}
+.hit .who.o{color:var(--acc2)}
+.hit .chat-link{border:0;background:none;color:var(--tx2);font:inherit;font-size:11px;text-decoration:underline;cursor:pointer}
+.hit .chat-link:hover{color:var(--acc)}
+.hit .message-body{white-space:pre-wrap;word-break:break-word}
+.hit .message-type{display:inline-block;margin-right:7px;padding:1px 6px;border-radius:3px;background:var(--card2);color:var(--tx2);font-size:10px}
+.record-note{color:var(--tx2);font-size:11px;line-height:1.7;margin:-2px 0 14px}
+.hit .who.o{color:var(--acc2)}
+mark{background:rgba(255,180,84,.25);color:var(--warn);border-radius:2px;padding:0 2px}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;margin-left:8px}
+.badge.ok{background:rgba(61,220,132,.15);color:var(--ok)}
+.badge.off{background:rgba(255,92,92,.15);color:var(--err)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
+.vocab-toolbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:0 0 18px;border-bottom:1px solid var(--line)}
+.vocab-modes{display:flex;flex-wrap:wrap;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px}
+.vocab-modes button{font:inherit;font-size:13px;padding:8px 12px;border:0;border-radius:3px;background:transparent;color:var(--tx2);cursor:pointer}
+.vocab-modes button.active{background:var(--acc);color:white}
+.vocab-modes button:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+.vocab-scope{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--tx2)}
+.vocab-scope select{max-width:100%;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:7px}
+#vocabCoverage{font-size:12px;color:var(--tx2);overflow-wrap:anywhere}
+#vocabError{color:var(--err);font-size:13px;padding-top:10px}
+.vocab-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding-top:18px}
+.vocab-grid section{min-width:0}
+.vocab-grid h3{font-size:14px;font-weight:500;margin-bottom:12px}
+.vocab-chart{height:580px;width:100%}
+.main{min-width:0}
+.length-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--tx2)}
+.length-tools label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.length-tools input,.length-tools select{max-width:100%;min-width:0;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:7px;font:inherit}
+.length-tools input[type=number]{width:90px}
+.length-section{padding:20px 0;border-bottom:1px solid var(--line);min-width:0}
+.length-section h3{font-size:15px;font-weight:500;margin-bottom:12px}
+.length-scroll{overflow-x:auto;max-width:100%}
+.length-table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.length-table th,.length-table td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:right}
+.length-table th:first-child,.length-table td:first-child{text-align:left}
+.length-table th{color:var(--tx2);font-weight:500}
+.length-table button{background:none;border:0;color:var(--acc);font:inherit;cursor:pointer;text-align:left;max-width:220px;white-space:normal;overflow-wrap:anywhere}
+.length-chart{height:330px;width:100%}
+#lengthStatus,#lengthComparisonStatus{font-size:12px;color:var(--tx2);margin:12px 0;overflow-wrap:anywhere}
+#p-length details{font-size:12px;line-height:1.8;color:var(--tx2);margin-top:16px}
+.call-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 14px;color:var(--tx2);font-size:13px}
+.call-toolbar label{display:flex;align-items:center;gap:7px}
+.call-toolbar select,.call-toolbar input{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:5px;padding:7px 9px;font:inherit}
+#callStatus{font-size:12px;color:var(--tx2);margin:8px 0 14px}
+.call-table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.call-table th,.call-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}
+.call-table th:first-child,.call-table td:first-child{text-align:left}
+.call-table th{color:var(--tx2);font-weight:500}
+.call-scroll{overflow-x:auto;max-width:100%}
+.call-nearby{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-size:14px;line-height:1.8}
+.call-nearby b{color:var(--acc);font-size:18px}
+.call-nearby-note{grid-column:1/-1;color:var(--tx2);font-size:12px}
+.annual-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;color:var(--tx2);font-size:13px}
+.annual-toolbar select,.annual-toolbar button{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:5px;padding:7px 10px;font:inherit}
+.annual-toolbar button{cursor:pointer}
+.annual-hero{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:24px;margin-bottom:14px;text-align:center;backdrop-filter:blur(3px)}
+.annual-hero h2{font-size:24px;color:var(--acc);margin-bottom:5px}
+.annual-hero p{color:var(--tx2);font-size:13px}
+.annual-statline{font-size:14px;line-height:1.9;color:var(--tx2)}
+.annual-statline b{color:var(--tx)}
+.annual-actions{display:flex;gap:8px}
+.annual-chapter{padding:18px 0 4px;border-top:1px solid var(--line);margin-top:18px}
+.annual-chapter h3{font-size:17px;color:var(--tx);margin-bottom:6px}
+.annual-chapter p{font-size:13px;line-height:1.8;color:var(--tx2);margin:0 0 12px}
+.annual-share{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 16px}
+.annual-share-note{font-size:12px;color:var(--tx2)}
+.annual-print-chart{display:none}
+@media print{@page{margin:10mm}body[data-theme]{--tx:#111;--tx2:#444;--line:#ddd;--acc:#155e75;--ok:#17613c;--warn:#855100;height:auto;overflow:visible;background:#fff!important;color:#111!important}.side,.topbar,.tabs,#loading,.annual-toolbar,.annual-report .chart{display:none!important}.layout{height:auto;display:block}.main,.content{overflow:visible;height:auto;padding:0}.page{display:none!important}#p-annual.active{display:block!important;animation:none}.annual-report .chartbox,.annual-hero,.card{background:#fff!important;backdrop-filter:none!important;box-shadow:none!important;break-inside:avoid}.annual-report .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.annual-print-chart{display:block;width:100%;height:auto}.annual-report{color:#111!important}.annual-hero h2{color:#155e75!important}}
+.tabs{overflow-x:auto;flex-shrink:0}
+.tab{white-space:nowrap;flex-shrink:0}
+@media(max-width:1100px){.vocab-grid{grid-template-columns:1fr}.vocab-chart{height:500px}}
+@media(max-width:900px){.calendar-year{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.topbar{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px}.top-actions{margin-left:auto}.calendar-year{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.side{width:115px;min-width:115px}.side h1{font-size:13px;padding:12px 8px}.side .sub{padding:0 8px 10px}.searchbox{margin:0 6px 10px}.content{padding:12px}.grid{grid-template-columns:minmax(0,1fr)}.vocab-toolbar{gap:10px}.vocab-modes{width:100%}.vocab-modes button{padding:8px 6px;font-size:12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.topbar{padding:8px 12px;gap:8px;flex-shrink:0}.topbar .title{white-space:nowrap;flex-shrink:0}.top-actions select{max-width:130px}#sysInfo{display:none}}
+@media(max-width:600px){.record-analysis:not([hidden]){grid-template-columns:minmax(0,1fr)}#recordSummary{grid-template-columns:repeat(2,minmax(0,1fr))}.record-filters label{align-items:flex-start;flex-direction:column}.record-filters select{max-width:100%}}
+@media(max-width:480px){.calendar-year{grid-template-columns:minmax(0,1fr);gap:12px}.calendar-year .day-grid{gap:4px}.day-cell{font-size:10px}}
+.top-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.top-actions select,.top-actions button{height:32px;border:1px solid var(--line);border-radius:5px;background:var(--card2);color:var(--tx);font:inherit;font-size:12px;padding:0 9px;cursor:pointer}
+.top-actions button:hover,.top-actions select:focus{border-color:var(--acc);outline:none}
+.top-actions .clear-bg{width:32px;padding:0;font-size:16px}
+.main,.content{min-width:0}
+#sysInfo{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{overflow-x:auto;flex-shrink:0}
+.tab{white-space:nowrap;flex-shrink:0}
+#p-data .chartbox{margin-bottom:16px}
+#dataCards{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
+#p-data .chartbox h3{font-size:15px;font-weight:600;color:var(--tx)}
+#p-data .chartbox{padding:18px 20px}
+#p-data .btn{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:5px;font:inherit;font-size:13px;cursor:pointer}
+#p-data .btn:hover{border-color:var(--acc)}
+#p-data .btn:disabled{opacity:.5;cursor:wait}
+.import-guide{font-size:13px;line-height:1.9;color:var(--tx2);margin:0 0 14px}
+.import-guide>p{margin:0 0 9px}
+.import-choices{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.import-guide details{border-top:1px solid var(--line);padding:10px 0;color:var(--tx2)}
+.import-guide summary{color:var(--tx);cursor:pointer;font-weight:600}
+.import-guide ol{padding-left:22px;margin:8px 0}
+.import-guide li{padding:2px 0}
+.import-guide a{color:var(--acc)}
+#importDropZone{border:1px dashed var(--line);border-radius:5px;padding:16px;text-align:center;color:var(--tx);cursor:pointer;background:color-mix(in srgb,var(--card2) 50%,transparent);transition:border-color .15s,background .15s}
+#importDropZone span{display:block;margin-top:4px;font-size:11px;color:var(--tx2)}
+#importDropZone:hover,#importDropZone.dragover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--card2))}
+#dataImportProgress.indeterminate i{width:32%!important;animation:import-progress 1.2s ease-in-out infinite alternate}
+@keyframes import-progress{from{transform:translateX(0)}to{transform:translateX(210%)}}
+.backup-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.backup-note{font-size:12px;line-height:1.8;color:var(--tx2);margin:8px 0 12px}
+.backup-result{font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+.side .foot .btn,.searchbox input,.reply-setting input,.calendar-toolbar select,.searchbar input,.searchbar button,.hit,.dc-item{border-radius:5px}
+.tab.active{color:var(--acc);border-bottom-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.data-section{padding:4px 0 22px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.data-section h3{font-size:17px;font-weight:600;margin-bottom:8px}
+.data-section .btn{white-space:normal;text-decoration:none}
+.lucide{width:16px;height:16px;flex-shrink:0;vertical-align:middle}
+.paste-head,.paste-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.paste-head{justify-content:space-between;margin:16px 0 10px}
+.paste-head label{font-size:13px;font-weight:600}
+.paste-steps{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--tx2);margin:14px 0}
+.paste-steps span{display:flex;align-items:center;gap:7px}
+.paste-steps b{color:var(--acc);font-size:13px}
+#pasteText{display:block;width:100%;min-height:200px;height:230px;max-height:560px;resize:vertical;padding:13px 14px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--tx);font:13px/1.8 "Segoe UI","Microsoft YaHei",sans-serif;outline:none}
+#pasteText:focus,.paste-fields input:focus,.paste-fields select:focus{border-color:var(--acc);outline:2px solid color-mix(in srgb,var(--acc) 18%,transparent)}
+#pasteText::placeholder{color:var(--tx2);opacity:.8}
+.paste-actions{margin:12px 0}
+#p-data .btn.primary{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+.paste-status,.precision-note{font-size:12px;line-height:1.8;color:var(--tx2);overflow-wrap:anywhere}
+.paste-status{margin:8px 0}
+.paste-status[data-error="true"]{color:var(--err)}
+.paste-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.paste-fields label{display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--tx2);min-width:0}
+.paste-fields select,.paste-fields input{width:100%;min-width:0;height:37px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--tx);font:13px "Segoe UI","Microsoft YaHei",sans-serif;padding:7px 9px}
+.paste-fields .full{grid-column:1/-1}
+#pasteDateWrap{margin:12px 0;max-width:320px}
+#pasteDateWrap input{color-scheme:light dark}
+#pasteDateWrap{display:flex;flex-wrap:wrap;align-items:flex-end;max-width:none}
+#pasteReceipt{display:flex;align-items:center;gap:10px;margin:0 0 14px;color:var(--tx);font-size:13px;line-height:1.6}
+#pasteReceipt>svg{color:var(--acc);flex:none}
+#pasteReceipt span{overflow-wrap:anywhere}
+#pasteReceipt button{margin-left:auto}
+.input-modes{display:inline-flex;max-width:100%;gap:3px;border:1px solid var(--line);border-radius:5px;padding:3px;margin:8px 0 10px;background:var(--card)}
+.input-modes label{display:inline-flex;align-items:center;gap:6px;position:relative;font-size:13px;color:var(--tx2);padding:8px 12px;cursor:pointer;border-radius:3px}
+.input-modes svg{width:16px;height:16px;flex:none}
+.input-modes{min-width:0;flex-wrap:wrap}
+.input-modes label:has(input:checked){background:var(--card2);color:var(--acc)}
+.input-modes input{position:absolute;opacity:0}
+.input-modes label:has(input:focus-visible){outline:2px solid var(--acc)}
+#screenCanvasWrap{margin:12px 0;max-height:540px;overflow:auto;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+#screenCanvas{display:block;max-width:100%;max-height:515px;width:auto;height:auto;margin:auto;touch-action:none;cursor:crosshair}
+.screen-row{display:grid;grid-template-columns:100px 115px minmax(0,1fr) 36px;gap:9px;align-items:start;margin:9px 0}
+.screen-row label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--tx2);min-width:0}
+.screen-row select,.screen-row input,.screen-row textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:4px;padding:8px;background:var(--card);color:var(--tx);font:13px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+.screen-row textarea{resize:vertical;min-height:56px}
+#screenRows{max-height:500px;overflow:auto;margin:12px 0;padding-right:5px}
+.screen-row .btn{margin-top:22px;width:36px;height:36px;padding:8px!important}
+#screenReviewLabel{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.8;margin:12px 0;color:var(--tx2)}
+#screenReviewed{margin-top:4px;flex:none}
+#screenEditor h4{font-size:14px;font-weight:600;margin:14px 0 8px}
+#screenRecognize:disabled,#screenAnalyse:disabled{cursor:default}
+#screenStatus,#pasteStatus{white-space:normal}
+#screenUpload[aria-disabled=true]{opacity:.5;pointer-events:none}
+#screenPane .paste-actions{align-items:center}
+#scrollPanel{margin:12px 0;border-block:1px solid var(--line);padding:12px 0}
+#scrollPanel .paste-actions{margin:0}
+#scrollProgress{font-size:13px;font-weight:600;color:var(--ok);font-variant-numeric:tabular-nums}
+#p-data #scrollFinish{color:var(--err);border-color:var(--err);font-weight:600}
+#scrollPanel #scrollState{margin-bottom:0}
+#screenCaptureRow{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#screenEditor .screen-check{font-size:12px;font-weight:500;color:var(--warn)}
+#screenRows .screen-row select:invalid{border-color:var(--warn)}
+#screenRows .screen-row:has(select:invalid) label:first-child{color:var(--warn)}
+.screen-row select:focus-visible,.screen-row input:focus-visible,.screen-row textarea:focus-visible{outline:2px solid var(--acc)}
+#screenRows .btn svg{width:16px;height:16px}
+#pasteStatus:empty{display:none}
+@media(max-width:1000px){.screen-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px}.screen-body{grid-column:1/3;grid-row:2}.screen-row .btn{grid-column:3;grid-row:1}}
+#pasteResult{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+.paste-table-wrap{overflow:auto;max-height:360px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.paste-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left;table-layout:fixed}
+.paste-table th{font-weight:500;color:var(--tx2);background:var(--bg);position:sticky;top:0;z-index:1}
+.paste-table td,.paste-table th{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.paste-table td.body{white-space:pre-wrap;line-height:1.7}
+.paste-table th:first-child{width:155px}
+.paste-table th:nth-child(2){width:110px}
+#pastePeople{display:flex;flex-wrap:wrap;gap:8px 22px;margin:12px 0;font-size:12px;line-height:1.9}
+#pastePeople span{overflow-wrap:anywhere;max-width:100%}
+.paste-terms{font-size:12px;color:var(--tx2);line-height:2;margin:8px 0;overflow-wrap:anywhere}
+.paste-terms strong{font-weight:500;color:var(--tx)}
+.paste-terms span{display:inline-block;margin-right:14px}
+.paste-pages{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:8px 0;font-size:12px;color:var(--tx2)}
+.data-secondary{margin:18px 0;font-size:13px;color:var(--tx2)}
+.data-secondary summary{cursor:pointer;color:var(--tx);padding:8px 0}
+.data-secondary .import-guide{margin-top:10px}
+.precision-note{margin:0 0 14px}
+.side .foot .btn{display:inline-flex;align-items:center;gap:5px}
+@media(max-width:1100px){.paste-fields{grid-template-columns:minmax(0,1fr)}.paste-table th:first-child{width:130px}.paste-table th:nth-child(2){width:85px}}
+@media(max-width:760px){.side{width:210px;min-width:210px}.paste-table th:first-child{width:100px}.paste-table th:nth-child(2){width:70px}.paste-table td,.paste-table th{padding:7px 6px}.paste-table{font-size:11px}}
+@media(max-width:600px){.side{width:115px;min-width:115px}.paste-steps{gap:8px}.data-section h3{font-size:15px}.paste-head{align-items:flex-start;flex-direction:column}.paste-table th:first-child{width:80px}.paste-table th:nth-child(2){width:50px}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="side">
+    <h1>微信聊天统计</h1>
+    <div class="sub">本地聊天记录 · 用词与互动分析</div>
+    <div class="searchbox"><input id="chatSearch" placeholder="🔍 搜索会话…" oninput="filterChats()"></div>
+    <div style="display:flex;align-items:center;gap:6px;margin:0 12px 8px;font-size:12px;color:var(--tx2)">
+      <input type="checkbox" id="showAllChats" onchange="loadChats()"> 显示全部会话（含小会话）
+    </div>
+    <div class="chatlist" id="chatList"><div style="color:var(--tx2);font-size:12px;padding:20px;text-align:center" id="chatEmpty">正在加载…</div></div>
+    <div class="foot">
+      <span id="metaInfo">…</span>
+      <div style="margin-top:8px">
+        <button class="btn" onclick="showImport()"><i data-lucide="message-square-plus"></i>添加聊天</button>
+      </div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <span class="title">工作台</span>
+      <span class="selchat" id="selChat">请选择左侧会话开始分析</span>
+      <span id="sysInfo" style="font-size:11px;color:var(--tx2)"></span>
+      <div class="top-actions">
+        <select id="themePicker" aria-label="主题" onchange="changeTheme(this.value)">
+          <option value="sky">浅色 · 天青</option>
+          <option value="mint">浅色 · 薄荷</option>
+          <option value="graphite">深色 · 石墨</option>
+          <option value="smoke">深色 · 烟灰</option>
+        </select>
+        <button type="button" onclick="$('backgroundFile').click()" title="上传并保存网页背景">背景图</button>
+        <button type="button" class="clear-bg" onclick="clearBackground()" title="移除自定义背景">×</button>
+        <input id="backgroundFile" type="file" accept="image/*" hidden onchange="saveBackground(this.files[0]);this.value=''">
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-p="overview" onclick="switchTab('overview')">总览</div>
+      <div class="tab" data-p="vocabulary" onclick="switchTab('vocabulary')">用词分析</div>
+      <div class="tab" data-p="length" onclick="switchTab('length')">篇幅分析</div>
+      <div class="tab" data-p="records" onclick="switchTab('records')">记录分析</div>
+      <div class="tab" data-p="duo" onclick="switchTab('duo')">互动统计</div>
+      <div class="tab" data-p="calls" onclick="switchTab('calls')">通话分析</div>
+      <div class="tab" data-p="annual" onclick="switchTab('annual')">年度报告</div>
+      <div class="tab" data-p="data" onclick="switchTab('data')">数据</div>
+    </div>
+    <div class="content">
+      <!-- 总览 -->
+      <div class="page active" id="p-overview">
+        <div id="pasteReceipt" role="status" hidden><i data-lucide="circle-check"></i><span id="pasteReceiptText"></span><button type="button" class="btn" title="关闭保存提示" aria-label="关闭保存提示" onclick="$('pasteReceipt').hidden=true"><i data-lucide="x"></i></button></div>
+        <div class="reply-setting"><label for="replyGapOverview">回复间隔上限</label><input id="replyGapOverview" type="number" min="1" max="10080" step="1" value="30" onchange="changeReplyGap(this)"><span>分钟</span><output id="replyGapOverviewError"></output></div>
+        <p id="replyPrecisionOverview" class="precision-note" hidden></p>
+        <div class="cards" id="ovCards"></div>
+        <div class="grid">
+          <div class="chartbox tall full"><h3>间隔上限与平均回复时长</h3><div class="chart" id="cReplyCurve"></div></div>
+          <div class="chartbox tall full"><h3>发言切换间隔分布 · 全部间隔（长间隔可能是重新开聊）</h3><div class="chart" id="cReplyDistribution"></div></div>
+          <div class="chartbox"><h3>消息类型构成</h3><div class="chart" id="cTypes"></div></div>
+          <div class="chartbox"><h3>24 小时活跃分布</h3><div class="chart" id="cHours"></div></div>
+          <div class="chartbox"><h3>星期活跃分布</h3><div class="chart" id="cWeek"></div></div>
+          <div class="chartbox tall full"><div class="trend-head"><h3>月度消息趋势</h3><div class="range-tools"><label>显示范围 <select id="monthRange" onchange="saveMonthRange(this.value);renderMonthTrend(hist.stats)"><option value="smart">智能展示</option><option value="6">近 6 个月</option><option value="12">近 12 个月</option><option value="24">近 24 个月</option><option value="all">全部记录</option></select></label><span class="month-range-note" id="monthRangeNote"></span></div></div><div class="chart" id="cMonths"></div></div>
+        <div class="chartbox full"><h3>每日消息日历</h3><div class="calendar-toolbar"><div class="range-tools"><label>年份 <select id="calendarYear" onchange="renderCalendar(hist.stats)"></select></label></div><div class="calendar-legend"><span>少</span><i class="calendar-swatch" data-level="1"></i><i class="calendar-swatch" data-level="2"></i><i class="calendar-swatch" data-level="3"></i><i class="calendar-swatch" data-level="4"></i><i class="calendar-swatch" data-level="5"></i><span>多</span></div></div><div id="calendarStatus" style="font-size:12px;color:var(--tx2);margin-bottom:10px" role="status"></div><div class="calendar-year" id="calendarYearGrid"></div></div>
+          <div class="chartbox"><h3>表情使用排行</h3><div class="chart" id="cEmojis"></div></div>
+        </div>
+      </div>
+      <div class="page" id="p-vocabulary">
+        <div class="vocab-toolbar">
+          <div class="vocab-modes" role="group" aria-label="统计类型">
+            <button type="button" class="active" data-mode="words" onclick="selectVocabulary('words')" title="中文分词后的词语；过滤常见停用词">高频词</button>
+            <button type="button" data-mode="replies" onclick="selectVocabulary('replies')" title="整条消息只有一个汉字，允许首尾标点">单字回应</button>
+            <button type="button" data-mode="phrases" onclick="selectVocabulary('phrases')" title="重复至少两次的完整短句或分句，长度 2–12 字">口头禅</button>
+            <button type="button" data-mode="characters" onclick="selectVocabulary('characters')" title="全文中每个汉字的出现次数，保留的、了、我等常用字">单字频率</button>
+          </div>
+          <label class="vocab-scope">统计范围
+            <select id="vocabScope" onchange="renderVocabulary()">
+              <option value="conversation">当前会话</option>
+              <option value="database" disabled>所有会话（单字频率）</option>
+            </select>
+          </label>
+          <span id="vocabCoverage" aria-live="polite"></span>
+        </div>
+        <div id="vocabError" role="status"></div>
+        <div class="vocab-grid">
+          <section><h3>我</h3><div class="vocab-chart" id="vSelf"></div></section>
+          <section><h3>对方 / 群成员</h3><div class="vocab-chart" id="vOther"></div></section>
+          <section><h3>双方合计</h3><div class="vocab-chart" id="vAll"></div></section>
+        </div>
+      </div>
+      <div class="page" id="p-length">
+        <div class="length-tools">
+          <label>长文本：超过 <input id="lengthThreshold" type="number" min="1" max="100000" step="1" value="100" onchange="refreshLength()"> 字符</label>
+          <label>从 <input id="lengthFrom" aria-label="开始日期" type="date" onchange="refreshLength()"></label>
+          <label>至 <input id="lengthTo" aria-label="结束日期" type="date" onchange="refreshLength()"></label>
+        </div>
+        <div id="lengthStatus" role="status" aria-live="polite"></div>
+        <section class="length-section"><h3>当前会话 · 文本篇幅</h3><div class="length-scroll"><table class="length-table"><thead><tr><th>指标</th><th>我</th><th>对方 / 其他成员</th></tr></thead><tbody id="lengthSummary"></tbody></table></div></section>
+        <section class="length-section"><h3>单条文本长度分布</h3><div class="length-chart" id="lDistribution"></div></section>
+        <section class="length-section"><h3>月度文本字符数</h3><div class="length-chart" id="lMonths"></div></section>
+        <section class="length-section"><h3>会话对比 · 仅我发送的文本</h3>
+          <div class="length-tools"><label>搜索 <input id="lengthSearch" type="search" placeholder="会话名称" oninput="drawLengthComparison()"></label>
+            <label>排序 <select id="lengthSort" onchange="drawLengthComparison()"><option value="characters">总字符数 ↓</option><option value="messages">文本条数 ↓</option><option value="median">单条中位数 ↓</option><option value="turn_median">每轮中位数 ↓</option><option value="long_rate">长文本占比 ↓</option></select></label>
+          </div><div id="lengthComparisonStatus" role="status"></div>
+          <div class="length-scroll"><table class="length-table"><thead><tr><th>会话</th><th>文本条数</th><th>总字符数</th><th>单条中位数</th><th>每轮中位数</th><th>长文本占比</th><th>文本记录范围</th></tr></thead><tbody id="lengthComparison"></tbody></table></div>
+        </section>
+        <details><summary>统计口径</summary><p>仅统计非空文本，字符按Unicode码点计数，含标点、空白、字母和复制转发的文字；图片、语音、表情与系统消息不计入文本长度。复合表情可能包含多个码点。</p><p>同一方连续发送为一轮；切换发送方或相邻有效消息间隔达到30分钟时另起一轮。图片等有效消息参与分轮，只有含文本的轮次计入每轮篇幅。群聊中的其他成员合并为一方。</p><p>中位数是排序后的中间值；平均数容易被少量超长文本拉高。长文本严格大于上方阈值。日期含开始与结束当天，分轮从筛选范围内第一条有效消息开始；会话对比包括群聊，仅展示我发过非空文本的会话。文本记录范围为双方文本的最早和最晚日期。字符量仅表示文字篇幅。</p></details>
+      </div>
+      <!-- 记录分析 -->
+      <div class="page" id="p-records">
+        <div class="searchbar">
+          <input id="kwInput" placeholder="搜索词或短语，如：房子、加班、喜欢" onkeydown="if(event.key==='Enter')doSearch()">
+          <button type="button" onclick="doSearch()">搜索</button>
+        </div>
+        <div class="record-filters">
+          <label>会话 <select id="recordChat" onchange="recordFilterChanged()"><option value="">所有会话</option></select></label>
+          <label>发送方 <select id="recordSender" onchange="recordFilterChanged()"><option value="-1">双方</option><option value="1">我</option><option value="0">对方</option></select></label>
+          <label>类型 <select id="recordType" onchange="recordFilterChanged()"><option value="">全部类型</option></select></label>
+          <label>从 <input id="recordFrom" type="date" onchange="recordFilterChanged()"></label>
+          <label>到 <input id="recordTo" type="date" onchange="recordFilterChanged()"></label>
+        </div>
+        <p class="record-note">搜索会分析关键词在记录中的时间分布、发送方、消息类型和主要会话。图片、语音等非文本消息不会按图片内容搜索。时间筛选包含所选结束日。</p>
+        <div id="recordAnalysis" class="record-analysis record-hidden" hidden>
+          <div class="cards grid full" id="recordSummary"></div>
+          <div class="chartbox"><h3>关键词命中趋势 · 按月</h3><div class="chart" id="recordMonths"></div></div>
+          <div class="chartbox"><h3>谁更常提到</h3><div class="chart" id="recordSenders"></div></div>
+          <div class="chartbox"><h3>命中的消息类型</h3><div class="chart" id="recordTypes"></div></div>
+          <div class="chartbox"><h3>主要出现在哪些会话</h3><div class="chart" id="recordChats"></div></div>
+        </div>
+        <div class="record-actions record-hidden" id="recordActions" hidden>
+          <span id="recordCount"></span>
+          <div class="record-pages"><button id="recordPrev" type="button" onclick="changeRecordPage(-1)">上一页</button><span id="recordPage"></span><button id="recordNext" type="button" onclick="changeRecordPage(1)">下一页</button></div>
+        </div>
+        <div class="hits" id="hitList"><div style="color:var(--tx2);font-size:12px;padding:20px;text-align:center">输入关键词开始搜索</div></div>
+      </div>
+      <!-- 双人报告 -->
+      <div class="page" id="p-duo">
+        <div class="reply-setting"><label for="replyGapDuo">回复间隔上限</label><input id="replyGapDuo" type="number" min="1" max="10080" step="1" value="30" onchange="changeReplyGap(this)"><span>分钟</span><output id="replyGapDuoError"></output></div>
+        <details style="margin-bottom:16px;font-size:13px;color:var(--tx2);line-height:1.8">
+          <summary>统计口径与样本边界</summary>
+          <p>对话段：相邻有效消息间隔达到30分钟便另起一段，固定口径，与上方回复间隔上限独立。开启者是每段第一条有效消息的发送方，包含记录中的首段；记录首尾可能不完整。</p>
+          <p>发言轮：同一对话段内，同一方连续发送的消息合为一轮；切换发送方或另起一段开始新的一轮。系统消息、撤回、无效时间与无效发送方不计入互动消息、发言轮和对话段。</p>
+          <p>回复间隔：切换发送方时，距上一方最后一条有效消息的时间；仅纳入小于上方上限的间隔。中位数与P90采用排序后线性插值；P90表示约90%的样本间隔不超过该值。这里统计时间相邻性，不识别内容是否构成回答。</p>
+          <p>群聊按“我 / 其他成员整体”分组，其他成员之间的切换不算双方切换。文本字符包括标点、空白与字母；月度双向天数只表示当天双方均有消息，不要求同一段内发生。记录之外的联系不在统计范围内。</p>
+        </details>
+        <p id="replyPrecisionDuo" class="precision-note" hidden></p>
+        <div class="cards" id="duoCards"></div>
+        <div class="grid">
+          <div class="chartbox tall full"><h3>间隔上限与平均回复时长</h3><div class="chart" id="dReplyCurve"></div></div>
+          <div class="chartbox tall full"><h3>发言切换间隔分布 · 全部间隔（长间隔可能是重新开聊）</h3><div class="chart" id="dReplyDistribution"></div></div>
+          <div class="chartbox"><h3>对话段开启次数 · 沉默至少30分钟分段</h3><div class="chart" id="dStarts"></div></div>
+          <div class="chartbox"><h3>消息、发言轮与文本字符占比</h3><div class="chart" id="dParticipation"></div></div>
+          <div class="chartbox full"><h3>每月有消息的天数与双方均发言的天数</h3><div class="chart" id="dActivity"></div></div>
+        </div>
+      </div>
+      <div class="page" id="p-calls">
+        <div class="call-toolbar">
+          <label>统计范围 <select id="callScope" onchange="loadCallStats()"><option value="conversation">当前会话</option><option value="all">所有会话</option></select></label>
+          <label>消息关联窗口 <input id="callWindow" type="number" min="1" max="1440" step="1" value="30" onchange="loadCallStats()"> 分钟</label>
+          <button type="button" onclick="loadCallStats()">刷新</button>
+        </div>
+        <div id="callStatus" role="status" aria-live="polite"></div>
+        <div class="cards" id="callCards"></div>
+        <div class="grid">
+          <div class="chartbox"><h3>通话状态</h3><div class="chart" id="callStates"></div></div>
+          <div class="chartbox"><h3>成功通话时长分布</h3><div class="chart" id="callDurations"></div></div>
+          <div class="chartbox tall full"><h3>月度通话次数与通话时长</h3><div class="chart" id="callMonths"></div></div>
+          <div class="chartbox"><h3>通话发生时段</h3><div class="chart" id="callHours"></div></div>
+          <div class="chartbox"><h3>星期分布</h3><div class="chart" id="callWeekdays"></div></div>
+          <div class="chartbox full"><h3>联系人通话排行 · 按累计时长</h3><div class="chart" id="callContacts"></div></div>
+          <div class="chartbox full"><h3>通话前后消息活跃度</h3><div class="call-nearby" id="callNearby"></div></div>
+          <div class="chartbox full"><h3>最近通话记录</h3><div class="call-scroll"><table class="call-table"><thead><tr><th>时间</th><th>会话</th><th>事件发送方</th><th>状态</th><th>时长</th><th>此前消息</th><th>此后消息</th></tr></thead><tbody id="callRecent"></tbody></table></div></div>
+        </div>
+        <details style="font-size:12px;line-height:1.8;color:var(--tx2);margin:14px 0"><summary>统计口径</summary><p>总时长、平均和中位数只使用消息文本中明确写有“通话时长”的记录；其他状态不推算时长。未接/无应答、取消、拒接等按微信事件文本分类。通话方向根据事件发送方判断，不一定等价于发起方。</p><p>通话前后消息活跃度统计同一会话、通话事件时间前后所选窗口内的非系统消息和文本字符量；它表示时间相邻，不代表消息由通话引起。重叠窗口中的消息可能被多条通话重复计入。</p></details>
+      </div>
+      <div class="page annual-report" id="p-annual">
+        <div class="annual-toolbar">
+          <label>年份 <select id="annualYear" onchange="loadAnnualReport()"></select></label>
+          <div class="annual-actions"><button id="annualExport" type="button" disabled onclick="exportAnnualReport()" title="下载年度报告 JSON">导出 JSON</button><button id="annualPrint" type="button" disabled onclick="printAnnualReport()" title="打印或保存为 PDF">打印 / PDF</button></div>
+          <span id="annualStatus" role="status" aria-live="polite"></span>
+        </div>
+        <article id="annualReportContent" hidden>
+          <header class="annual-hero"><h2 id="annualTitle">年度双人报告</h2><p id="annualSubtitle"></p></header>
+          <div class="annual-toolbar" aria-label="报告章节"><button type="button" onclick="$('annualChapterOverview').scrollIntoView()">年度总览</button><button type="button" onclick="$('annualChapterRhythm').scrollIntoView()">聊天节奏</button><button type="button" onclick="$('annualChapterInteraction').scrollIntoView()">互动与通话</button></div>
+          <div class="annual-share"><button type="button" onclick="downloadAnnualShareCard()">下载隐私分享图</button><span class="annual-share-note">只含统计数字，不含会话名称、原话或聊天正文</span></div>
+          <section class="annual-chapter" id="annualChapterOverview"><h3>01 · 这一年的聊天</h3><p id="annualOverviewText"></p></section>
+          <div class="cards" id="annualCards"></div>
+          <div class="grid">
+            <section class="annual-chapter full" id="annualChapterRhythm"><h3>02 · 聊天节奏</h3><p id="annualRhythmText"></p></section>
+            <div class="chartbox tall full"><h3>每月消息与双方占比</h3><div class="chart" id="annualMonths"></div></div>
+            <div class="chartbox"><h3>每日消息总量 · 前 15 名</h3><div class="chart" id="annualDays"></div></div>
+            <div class="chartbox"><h3>双方消息占比</h3><div class="chart" id="annualShare"></div></div>
+            <div class="chartbox"><h3>活跃时段</h3><div class="chart" id="annualHours"></div></div>
+            <div class="chartbox"><h3>星期分布</h3><div class="chart" id="annualWeekdays"></div></div>
+            <section class="annual-chapter full" id="annualChapterInteraction"><h3>03 · 互动与通话</h3><p id="annualInteractionText"></p></section>
+            <div class="chartbox full"><h3>年度摘要</h3><div class="annual-statline" id="annualHighlights"></div></div>
+          </div>
+        </article>
+        <p class="annual-note" style="font-size:12px;line-height:1.8;color:var(--tx2);margin:14px 0">年度只统计所选会话、所选自然年内的有效消息；记录不完整会影响年度比较。双方以我 / 对方或群内其他成员合并口径计算。活跃连续天数按至少有一条有效消息的相邻日期计算。打印可选择“另存为 PDF”。</p>
+      </div>
+      <!-- 数据（数据源/清洗） -->
+      <div class="page" id="p-data">
+        <div class="cards" id="dataCards"></div>
+        <section class="data-section" id="dataImportCenter">
+          <h3>从微信添加聊天</h3>
+          <p id="dataCoverage" role="status" style="font-size:12px;color:var(--tx2);line-height:1.8;margin:8px 0 12px">正在读取当前索引与数据覆盖范围…</p>
+          <p id="identityCoverage" style="font-size:12px;color:var(--tx2);line-height:1.8;margin:0 0 12px"></p>
+          <fieldset class="input-modes" aria-label="添加方式" style="border-width:1px">
+            <label><input type="radio" name="inputMode" id="modeScreen" value="screen" checked onchange="chooseInputMode(this.value)"><i data-lucide="scan-text"></i>微信窗口</label>
+            <label><input type="radio" name="inputMode" id="modePaste" value="paste" onchange="chooseInputMode(this.value)"><i data-lucide="clipboard-paste"></i>复制文字</label>
+          </fieldset>
+          <div id="screenPane">
+            <div class="paste-actions" id="screenCaptureRow">
+              <button type="button" class="btn primary" id="screenCapture" onclick="captureChatWindow()"><i data-lucide="app-window"></i>选择微信窗口</button>
+              <button type="button" class="btn" id="screenScroll" onclick="captureChatWindow(true)"><i data-lucide="arrow-up-from-line"></i>连续翻页识别</button>
+              <button type="button" class="btn" id="screenClipboard" onclick="readScreenClipboard()"><i data-lucide="clipboard-paste"></i>粘贴截图</button>
+              <label class="btn" for="screenFile" id="screenUpload"><i data-lucide="image-plus"></i>选择聊天截图</label>
+              <input type="file" id="screenFile" accept="image/png,image/jpeg,image/webp" hidden onchange="loadScreenFile(this.files[0]);this.value=''">
+              <button type="button" class="btn" id="screenDiscard" hidden onclick="discardScreen()"><i data-lucide="x"></i>取消这次识别</button>
+            </div>
+            <p id="screenStatus" class="paste-status" role="status" aria-live="polite">选择微信窗口仅取一帧。连续翻页时，只识别你框选的聊天区域，停止前窗口保持共享。仅在本机处理，不能自动同步完整历史。</p>
+            <div id="scrollPanel" hidden>
+              <div class="paste-actions">
+                <strong id="scrollProgress" role="status"></strong>
+                <button type="button" class="btn primary" id="scrollBegin" onclick="beginScroll()"><i data-lucide="scan-text"></i>开始连续识别</button>
+                <button type="button" class="btn" id="scrollFinish" onclick="finishScroll()"><i data-lucide="square"></i>停止共享并核对</button>
+              </div>
+              <p id="scrollState" class="paste-status" aria-live="polite"></p>
+            </div>
+            <div id="screenImage" hidden>
+              <div id="screenCanvasWrap"><canvas id="screenCanvas" aria-label="拖动框选聊天气泡区域"></canvas></div>
+              <div class="paste-actions">
+                <button type="button" class="btn" id="screenCropReset" onclick="resetScreenCrop()"><i data-lucide="crop"></i>重新框选</button>
+                <button type="button" class="btn primary" id="screenRecognize" disabled onclick="recognizeSelectedChat()"><i data-lucide="scan-text"></i>识别所选聊天区域</button>
+                <button type="button" class="btn" id="screenWhole" hidden onclick="recognizeWholeImage()"><i data-lucide="scan"></i>识别整张截图</button>
+              </div>
+            </div>
+            <div id="screenEditor" hidden>
+              <h4><span id="screenRowCount">待核对消息</span> <span class="screen-check" id="screenUnresolved"></span></h4>
+              <p class="paste-status" id="screenAccuracy">识别可能有误。时刻留空可做本次分析，保存到历史需要每条消息的实际时刻。</p>
+              <div id="screenRows"></div>
+              <button type="button" class="btn" id="screenAdd" onclick="addScreenMessage()"><i data-lucide="plus"></i>补一条消息</button>
+              <label id="screenReviewLabel"><input type="checkbox" id="screenReviewed" onchange="screenReviewChanged()">已核对消息边界、左右发言人和文字，右侧是我，左侧是对方</label>
+              <button type="button" class="btn primary" id="screenAnalyse" disabled onclick="previewPaste()"><i data-lucide="chart-no-axes-combined"></i>分析已核对的消息</button>
+            </div>
+          </div>
+          <div id="pastePane" hidden>
+          <div class="paste-steps" aria-label="添加步骤">
+            <span><b>1</b> 从微信复制</span><span><b>2</b> 预览并确认自己</span><span><b>3</b> 保存到会话</span>
+          </div>
+          <div class="paste-head">
+            <label for="pasteText">这次添加的聊天</label>
+            <a class="btn" href="weixin://" onclick="$('pasteStatus').textContent='浏览器将尝试打开微信。复制一段聊天后回到这里。'"><i data-lucide="external-link"></i>打开微信</a>
+          </div>
+          <textarea id="pasteText" spellcheck="false" maxlength="2097152" oninput="invalidatePaste()" placeholder="在微信中选择聊天消息并复制，再粘贴到这里。&#10;&#10;保存到历史需要消息带有昵称、日期和时间。只有正文也可以做本次文字分析。"></textarea>
+          <div class="paste-actions">
+            <button type="button" class="btn" id="pasteClipboard" onclick="readPasteClipboard()"><i data-lucide="clipboard-paste"></i>粘贴剪贴板</button>
+            <button type="button" class="btn primary" id="pastePreview" onclick="previewPaste()"><i data-lucide="scan-text"></i>预览并分析</button>
+            <button type="button" class="btn" id="pasteClear" onclick="clearPaste()"><i data-lucide="eraser"></i>清空</button>
+          </div>
+          </div>
+          <p class="paste-status" id="pasteStatus" role="status" aria-live="polite">仅处理这次复制的内容，不会读取微信全部历史，也不会自动同步。</p>
+          <div id="pasteDateWrap" class="paste-fields" hidden>
+            <label for="pasteDate">这些消息属于哪一天<input id="pasteDate" type="date" min="2000-01-01" max="2100-12-31" oninput="invalidatePaste(true)"></label>
+            <button type="button" class="btn" id="pasteToday" onclick="previewPasteDay(0)">今天</button>
+            <button type="button" class="btn" id="pasteYesterday" onclick="previewPasteDay(-1)">昨天</button>
+            <button type="button" class="btn" id="pasteConfirmDate" onclick="previewPaste()"><i data-lucide="calendar-check"></i>确认日期</button>
+          </div>
+          <div id="pasteResult" hidden>
+            <h3 id="pasteSummary"></h3>
+            <p class="paste-status" id="pasteIssue"></p>
+            <div id="pastePeople"></div>
+            <div class="paste-terms" id="pasteWords"></div>
+            <div class="paste-terms" id="pasteHan"></div>
+            <div class="paste-table-wrap" id="pasteTableWrap"><table class="paste-table"><thead><tr><th>时间</th><th>发送人</th><th>消息正文</th></tr></thead><tbody id="pasteRows"></tbody></table></div>
+            <div class="paste-pages" id="pastePages"><button type="button" class="btn" id="pastePrev" onclick="changePastePage(-1)" title="上一页"><i data-lucide="chevron-left"></i></button><span id="pastePageText"></span><button type="button" class="btn" id="pasteNext" onclick="changePastePage(1)" title="下一页"><i data-lucide="chevron-right"></i></button></div>
+            <div class="paste-fields" id="pasteMapping">
+              <label for="pasteSelf">这段聊天中，哪个昵称是我<select id="pasteSelf" onchange="updatePasteSave()"><option value="">请选择自己的昵称</option></select></label>
+              <label for="pasteChat">保存到哪个会话<select id="pasteChat" onchange="changePasteTarget()"><option value="">新建会话</option></select></label>
+              <label for="pasteName" id="pasteNameWrap" class="full">新会话名称<input id="pasteName" type="text" maxlength="100" placeholder="朋友或群聊的名字" oninput="updatePasteSave()"></label>
+            </div>
+            <p class="paste-status" id="pasteMappingNote"></p>
+            <div class="paste-actions">
+              <button type="button" class="btn primary" id="pasteSave" disabled onclick="savePaste()"><i data-lucide="check"></i>确认并保存到统计</button>
+              <button type="button" class="btn" id="screenSummaryDownload" hidden onclick="downloadScreenSummary()"><i data-lucide="download"></i>下载本次统计图</button>
+            </div>
+          </div>
+          <p class="paste-status" id="pasteSavedStatus" role="status" aria-live="polite"></p>
+          <button type="button" class="btn" id="pasteViewSaved" hidden onclick="openSavedPaste()"><i data-lucide="chart-no-axes-combined"></i>查看这次会话</button>
+          <details class="data-secondary">
+            <summary>统计范围与时间精度</summary>
+            <p class="paste-status">只统计已添加的消息。复制内容缺少发送人或时间时，仅做本次文字分析，不写入历史。跨天的消息需要各自的日期，不能用同一个日期代替。语音、图片和通话标签不代表完整媒体或通话时长。</p>
+            <p class="paste-status">分钟级时间保留到分钟，不参与精确回复时长。相同一分钟内、同一方向和相同正文按已有条数去重，分批复制时仍可能无法区分旧消息与新发的同内容消息。</p>
+          </details>
+          <details class="data-secondary" id="fileImportDetails">
+            <summary>已有聊天记录文件</summary>
+            <div class="import-guide">
+            <div class="import-choices"><button type="button" class="btn" onclick="discover()"><i data-lucide="folder-search"></i>查找已有文件</button><label class="btn" for="jsonlUpload"><i data-lucide="file-up"></i>选择文件</label></div>
+            <div id="importDropZone" tabindex="0" role="button" aria-label="选择或拖入聊天记录文件" onclick="$('jsonlUpload').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();$('jsonlUpload').click()}">
+              拖入已有的聊天记录文件，或点击选择
+              <span>支持兼容的 JSON / JSONL 文件，可多选。微信加密数据库不能直接导入。</span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <input id="jsonlUpload" type="file" accept=".json,.jsonl,application/json,application/jsonl,application/x-ndjson" multiple hidden onchange="uploadJSONL(this.files);this.value=''">
+            <button type="button" class="btn" onclick="loadDataPanel()"><i data-lucide="refresh-cw"></i>刷新状态</button>
+            <button type="button" class="btn" id="analyzeImported" hidden onclick="analyzeImported()">去看统计</button>
+            <span id="importStateText" role="status" aria-live="polite" style="font-size:12px;color:var(--tx2)">尚未开始导入</span>
+          </div>
+          <div class="progress" id="dataImportProgress" hidden style="display:block;position:relative;margin-top:12px"><i id="dataImportBar" style="display:block;width:0;height:100%;background:var(--acc);transition:width .2s"></i></div>
+          <div id="importOutcome" style="font-size:12px;color:var(--tx2);line-height:1.8;margin-top:8px"></div>
+          </details>
+        </section>
+        <section class="chartbox full" id="backupCenter">
+          <h3>备份与恢复</h3>
+          <p class="backup-note">备份包含聊天原文、会话标识及时间，未加密，请勿转发。主题与背景图仅保存在当前浏览器。</p>
+          <div class="backup-actions">
+            <button type="button" class="btn" id="backupDownload" onclick="downloadBackup()"><i data-lucide="download"></i>下载完整备份</button>
+            <button type="button" class="btn" id="backupRestore" onclick="$('backupFile').click()"><i data-lucide="archive-restore"></i>从备份恢复</button>
+            <input id="backupFile" type="file" accept=".wechatstats" hidden onchange="restoreBackup(this.files[0]);this.value=''">
+          </div>
+          <p class="backup-note">恢复将替换当前索引。已有记录会先备份至数据目录的 backups 文件夹，校验失败时保留原记录。</p>
+          <div id="backupStatus" class="backup-result" role="status" aria-live="polite"></div>
+        </section>
+        <div class="chartbox full">
+          <h3>已经添加的聊天记录</h3>
+          <p id="detectedSource" role="status" style="font-size:12px;color:var(--tx2);margin-bottom:10px;overflow-wrap:anywhere">粘贴记录与文件导入都保存在本机索引中。</p>
+          <div id="dataSrcList"></div>
+          <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn" id="reindexFiles" onclick="reindexAll()"><i data-lucide="refresh-cw"></i>重新核对已导入文件</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="loading"><div class="spinner"></div><div class="t" id="loadingText">加载中…</div><div class="progress"><i id="loadingBar"></i></div></div>
+
+<div id="calendarTooltip" role="tooltip" aria-live="polite"></div>
+<div id="discoverModal"><div class="box">
+  <div class="hd"><span>找到的聊天记录</span><button onclick="closeDiscover()" title="关闭">✕</button></div>
+  <div class="bd" id="discoverList"></div>
+</div></div>
+
+<script>
+// ---------------- 状态 ----------------
+let chats = [];
+let chatNames = new Map();
+let curChat = '';
+let charts = {};
+let hist = {};
+let vocabularyMode = 'words';
+let vocabularySeq = 0;
+let replyGapMinutes = 30;
+let lengthSeq = 0, lengthComparison = [];
+let recordPage=1,recordBusy=false,recordPending=false,recordLastQuery='',recordAnalysisSeq=0;
+let importPollTimer=null;
+let importUploadBusy=false;
+let availableChats=[],pasteData=null,pasteGeneration=0,pasteBusy=false,pastePage=1,pasteSavedChat='',pasteController=null;
+let recordResultChats=[];
+let backgroundObjectUrl = '';
+
+const $ = id => document.getElementById(id);
+
+const CHART_PALETTES = {
+  sky: {text:'#173344', muted:'#5e7787', line:'#d0e1e9', grid:'#dce8ee', primary:'#2189b4', secondary:'#399c85', green:'#27866b', warm:'#ae742c', danger:'#bd4d58', border:'#ffffff', primaryRgb:'33,137,180'},
+  mint: {text:'#24392d', muted:'#667c6c', line:'#ceded2', grid:'#dce9df', primary:'#4b9368', secondary:'#85a967', green:'#428565', warm:'#b27c3a', danger:'#b6575c', border:'#ffffff', primaryRgb:'75,147,104'},
+  graphite: {text:'#edf0ef', muted:'#a7aeae', line:'#484d4e', grid:'#3b4041', primary:'#79c4ca', secondary:'#a4c594', green:'#83c594', warm:'#e1b66e', danger:'#e28b91', border:'#1f2223', primaryRgb:'121,196,202'},
+  smoke: {text:'#f0f0ed', muted:'#b4b5af', line:'#565858', grid:'#414343', primary:'#c1c5bd', secondary:'#93aaa0', green:'#88b89c', warm:'#d6b678', danger:'#df9292', border:'#262828', primaryRgb:'193,197,189'}
+};
+
+function changeTheme(theme){
+  if(!CHART_PALETTES[theme]) return;
+  document.body.dataset.theme=theme;
+  $('themePicker').value=theme;
+  try{localStorage.setItem('statsTheme',theme);}catch(e){}
+  if(hist.stats){
+    renderOverview(hist.stats);
+    renderDuo(hist.stats);
+    if($('p-vocabulary').classList.contains('active')) renderVocabulary();
+    if($('p-length').classList.contains('active')) renderLength();
+    if($('p-calls').classList.contains('active')) loadCallStats();
+    if($('p-annual').classList.contains('active')&&annualReportData)renderAnnualReport(annualReportData);
+    if($('p-records').classList.contains('active')&&$('kwInput').value.trim())doSearch();
+  }
+}
+function saveMonthRange(range){try{localStorage.setItem('monthRange',range);}catch(e){}}
+const BACKGROUND_KEY='wechatStatsBackgroundData';
+const BACKGROUND_REMOVED='removed';
+
+function openPreferenceDB(){
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open('wechatStatsPreferences',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('assets');
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+async function backgroundTransaction(mode,action){
+  const db=await openPreferenceDB();
+  try{
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction('assets',mode);
+      const request=action(tx.objectStore('assets'));
+      tx.oncomplete=()=>resolve(request.result);
+      tx.onabort=()=>reject(tx.error);
+    });
+  }finally{db.close();}
+}
+async function saveBackground(file){
+  if(!file) return;
+  if(!file.type.startsWith('image/')){alert('请选择图片文件');return;}
+  try{
+    const optimized=await optimizeBackground(file);
+    let storedInDB=false;
+    if(location.protocol!=='file:'){
+      try{
+        await backgroundTransaction('readwrite',store=>store.put({blob:optimized},'background'));
+        storedInDB=true;
+      }catch(e){}
+    }
+    if(storedInDB){
+      try{localStorage.removeItem(BACKGROUND_KEY);}catch(e){}
+    }else{
+      localStorage.setItem(BACKGROUND_KEY,await blobToDataURL(optimized));
+    }
+    applyBackground(optimized);
+  }catch(e){
+    const reason=e?.name==='QuotaExceededError'?'浏览器本地存储空间不足，请清理网站数据后再试':
+      e?.name==='NotReadableError'?'图片文件无法读取，请换一张图片再试':
+      '图片处理或保存失败，请换一张图片再试';
+    alert(reason);
+  }
+}
+function blobToDataURL(blob){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(reader.error||new Error('read failed'));
+    reader.readAsDataURL(blob);
+  });
+}
+function dataURLToBlob(dataURL){
+  const [head,body]=String(dataURL).split(',');
+  if(!head||!body)return null;
+  const mime=(head.match(/data:([^;]+)/)||[])[1]||'image/webp';
+  const raw=atob(body), bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  return new Blob([bytes],{type:mime});
+}
+function optimizeBackground(file){
+  return new Promise((resolve,reject)=>{
+    const source=URL.createObjectURL(file);
+    const image=new Image();
+    image.onload=()=>{
+      URL.revokeObjectURL(source);
+      const maxSide=2400;
+      const scale=Math.min(1,maxSide/Math.max(image.naturalWidth,image.naturalHeight));
+      const width=Math.max(1,Math.round(image.naturalWidth*scale));
+      const height=Math.max(1,Math.round(image.naturalHeight*scale));
+      const canvas=document.createElement('canvas');
+      canvas.width=width;canvas.height=height;
+      const ctx=canvas.getContext('2d');
+      if(!ctx){reject(new Error('canvas unavailable'));return;}
+      ctx.drawImage(image,0,0,width,height);
+      canvas.toBlob(blob=>{
+        if(blob){resolve(blob);return;}
+        canvas.toBlob(fallback=>{
+          if(fallback)resolve(fallback);
+          else reject(new Error('image encode failed'));
+        },'image/jpeg',.82);
+      },'image/webp',.82);
+    };
+    image.onerror=()=>{URL.revokeObjectURL(source);reject(new DOMException('image unreadable','NotReadableError'));};
+    image.src=source;
+  });
+}
+function applyBackground(blob){
+  if(backgroundObjectUrl) URL.revokeObjectURL(backgroundObjectUrl);
+  backgroundObjectUrl=URL.createObjectURL(blob);
+  document.body.style.setProperty('--custom-bg',`url("${backgroundObjectUrl}")`);
+}
+async function loadBackground(){
+  // A fallback write or removal takes precedence over an older IndexedDB entry.
+  try{
+    const dataURL=localStorage.getItem(BACKGROUND_KEY);
+    if(dataURL===BACKGROUND_REMOVED) return;
+    const blob=dataURLToBlob(dataURL);
+    if(blob){applyBackground(blob);return;}
+  }catch(e){}
+  if(location.protocol==='file:') return;
+  try{
+    const stored=await backgroundTransaction('readonly',store=>store.get('background'));
+    const blob=stored?.blob||stored;
+    if(blob) applyBackground(blob);
+  }catch(e){}
+}
+async function clearBackground(){
+  let deletedFromDB=location.protocol==='file:';
+  if(!deletedFromDB){
+    try{
+      await backgroundTransaction('readwrite',store=>store.delete('background'));
+      deletedFromDB=true;
+    }catch(e){}
+  }
+  try{
+    if(deletedFromDB) localStorage.removeItem(BACKGROUND_KEY);
+    else localStorage.setItem(BACKGROUND_KEY,BACKGROUND_REMOVED);
+  }catch(e){
+    alert('无法移除已保存的背景图，请检查浏览器的本地存储设置。');
+    return;
+  }
+  document.body.style.removeProperty('--custom-bg');
+  if(backgroundObjectUrl) URL.revokeObjectURL(backgroundObjectUrl);
+  backgroundObjectUrl='';
+}
+
+function loading(on, text){
+  $('loading').classList.toggle('show', on);
+  if(text) $('loadingText').textContent = text;
+}
+function setBar(p){ $('loadingBar').style.width = (p*100).toFixed(1)+'%'; }
+
+async function api(path, qs, method='GET'){
+  const url = '/api/' + path + (qs ? '?' + new URLSearchParams(qs) : '');
+  const r = await fetch(url,{method});
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||`HTTP ${r.status}`);
+  return data;
+}
+
+// ---------------- 初始化 ----------------
+async function init(){
+  let theme='sky';
+  try{const saved=localStorage.getItem('statsTheme');if(CHART_PALETTES[saved])theme=saved;}catch(e){}
+  changeTheme(theme);
+  try{const range=localStorage.getItem('monthRange');if(['smart','6','12','24','all'].includes(range))$('monthRange').value=range;}catch(e){}
+  try{const windowMinutes=Number(localStorage.getItem('callWindowMinutes'));if(Number.isInteger(windowMinutes)&&windowMinutes>=1&&windowMinutes<=1440)$('callWindow').value=windowMinutes;}catch(e){}
+  await loadBackground();
+  if(location.protocol==='file:'){
+    $('sysInfo').textContent='当前是直接打开文件，请用启动脚本打开统计网页';
+    $('chatEmpty').textContent='请双击“启动统计网页.vbs”，不要直接打开 web/index.html';
+    return;
+  }
+  try {
+    const saved = Number(localStorage.getItem('replyGapMinutes'));
+    if(Number.isInteger(saved) && saved >= 1 && saved <= 10080) replyGapMinutes = saved;
+  } catch(e) {}
+  syncReplyGap();
+  try { const n=Number(localStorage.getItem('lengthThreshold')); if(Number.isInteger(n)&&n>=1&&n<=100000) $('lengthThreshold').value=n; } catch(e) {}
+  const meta = await api('meta');
+  $('metaInfo').textContent = `索引: ${fmt(meta.db_count)} 条`;
+  $('sysInfo').textContent = `v${meta.version} · 本机运行`;
+  $('sysInfo').title = `数据目录 ${meta.data_dir}`;
+  if(meta.indexing){switchTab('data');startImportPolling();return;}
+  if(meta.db_count>0&&meta.db_count<30)$('showAllChats').checked=true;
+  await loadChats();
+  if(!meta.db_count){switchTab('data');watchFirstImport();}
+}
+async function watchFirstImport(){
+  for(let i=0;i<120;i++){
+    await new Promise(resolve=>setTimeout(resolve,1500));
+    if(chats.length||importPollTimer)return;
+    try{
+      const s=await api('status');
+      if(s.count>0){
+        $('metaInfo').textContent=`索引: ${fmt(s.count)} 条`;
+        if(s.count<30)$('showAllChats').checked=true;
+        await loadChats();return;
+      }
+    }catch(e){return;}
+  }
+}
+function syncReplyGap(){
+  for(const id of ['replyGapOverview', 'replyGapDuo']){
+    $(id).value = replyGapMinutes;
+    $(id+'Error').textContent = '';
+  }
+}
+function changeReplyGap(input){
+  const value = Number(input.value);
+  if(!input.value || !Number.isInteger(value) || value < 1 || value > 10080){
+    $(input.id+'Error').textContent = '请输入 1 到 10080 的整数';
+    return;
+  }
+  replyGapMinutes = value;
+  syncReplyGap();
+  try { localStorage.setItem('replyGapMinutes', String(value)); } catch(e) {}
+  loadAll();
+}
+async function loadChats(){
+  loading(true, '加载会话列表…');
+  // P1-8：默认 ≥30 条/最多 500；勾选"显示全部"则 min=1&limit=0（含小会话）
+  const all = $('showAllChats') && $('showAllChats').checked;
+  const d = await api('chats', {min:1, limit:0});
+  const available=d.chats||[],byName=new Map();
+  availableChats=available;
+  for(const c of available){
+    if(!byName.has(c.name))byName.set(c.name,[]);
+    byName.get(c.name).push(c.id);
+  }
+  chatNames=new Map();
+  for(const [name,ids] of byName){
+    ids.sort().forEach((id,index)=>chatNames.set(id,ids.length===1?name:`${name} · ${id.startsWith('name:')?'待确认':'同名 '+(index+1)}`));
+  }
+  chats = all?available:available.filter(c=>c.total>=30).slice(0,500);
+  if(!chats.length&&available.length){$('showAllChats').checked=true;chats=available;}
+  renderChats($('chatSearch').value.trim().toLowerCase());
+  if(chats.length){ await selectChat(chats.some(c=>c.id===curChat)?curChat:chats[0].id); }
+  else {
+    ++loadSeq;++annualReportSeq;++lengthSeq;++callStatsSeq;++vocabularySeq;++recordAnalysisSeq;
+    curChat='';hist={};annualReportData=null;annualActions(false);$('annualReportContent').hidden=true;
+    $('selChat').textContent='尚无可显示的会话';
+    document.querySelectorAll('.cards').forEach(el=>{if(el.id!=='dataCards')el.replaceChildren();});
+    Object.values(charts).forEach(chart=>chart.clear());
+    $('calendarYearGrid').replaceChildren();$('calendarYear').replaceChildren();
+    $('calendarStatus').textContent='暂无记录';$('annualYear').replaceChildren();
+    $('annualStatus').textContent='请先导入聊天记录';setRecordEmpty('暂无聊天记录');
+    for(const id of ['lengthComparison','lengthSummary','callRecent','callNearby','callStatus','lengthStatus','lengthComparisonStatus','monthRangeNote','vocabCoverage'])$(id).replaceChildren();
+  }
+  loading(false);
+}
+function chatLabel(id,name){return chatNames.get(id)||name||'未知会话';}
+function filterChats(){
+  const kw = $('chatSearch').value.trim().toLowerCase();
+  renderChats(kw);
+}
+function renderChats(kw){
+  const list = $('chatList');
+  list.innerHTML = '';
+  const arr = chats.filter(c => !kw || chatLabel(c.id,c.name).toLowerCase().includes(kw));
+  if(!arr.length){ list.innerHTML = '<div style="color:var(--tx2);font-size:12px;padding:20px;text-align:center">无会话</div>'; return; }
+  for(const c of arr){
+    const div = document.createElement('div');
+    div.className = 'chatitem' + (c.id===curChat?' active':'');
+    div.dataset.chatId = c.id;
+    const pct = c.total ? Math.round(c.self/c.total*100) : 0;
+    div.title=chatLabel(c.id,c.name);
+    div.innerHTML = `<div class="nm">${esc(chatLabel(c.id,c.name))}</div>
+      <div class="ct"><span>${fmt(c.total)} 条 · 我 ${pct}%</span></div>
+      <div class="ct"><div class="bar" style="width:100%"><i style="width:${pct}%"></i></div></div>`;
+    div.onclick = () => selectChat(c.id);
+    list.appendChild(div);
+  }
+}
+function currentChatName(){return chatLabel(curChat);}
+async function selectChat(id){
+  if(id!==pasteSavedChat)$('pasteReceipt').hidden=true;
+	curChat = id;
+	$('selChat').textContent = '当前会话：' + currentChatName();
+	document.querySelectorAll('.chatitem').forEach(el => el.classList.toggle('active', el.dataset.chatId === id));
+  if($('p-length').classList.contains('active')) await renderLength();
+  else if($('p-calls').classList.contains('active')) await loadCallStats();
+  else if($('p-annual').classList.contains('active')) await openAnnualReport();
+  else await loadAll();
+}
+function switchTab(p){
+  if(p!=='data'&&scrollSession)finishScroll('已离开数据页，共享已停止。');
+  else if(p!=='data'&&screenBusy)discardScreen();
+  if(!$('p-'+p).classList.contains('active'))document.querySelector('.content').scrollTop=0;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.p === p));
+  document.querySelectorAll('.page').forEach(x => x.classList.toggle('active', x.id === 'p-' + p));
+  if(p === 'records') {
+    prepareRecordFilters().catch(e=>setRecordEmpty('筛选项加载失败：'+e.message));
+    if($('kwInput').value.trim())doSearch();
+  } else if(p === 'length') {
+    renderLength();
+  } else if(p === 'calls') {
+    loadCallStats();
+  } else if(p === 'annual') {
+    openAnnualReport();
+  } else if(p === 'vocabulary') {
+    if(curChat&&hist.stats?.chat!==curChat)loadAll();else renderVocabulary();
+  } else if(curChat&&p!=='data') loadAll();
+  window.dispatchEvent(new Event('resize'));
+}
+
+let annualReportData=null,annualReportSeq=0;
+function annualActions(enabled){$('annualExport').disabled=$('annualPrint').disabled=!enabled;}
+async function openAnnualReport(){
+  const seq=++annualReportSeq,chat=curChat;
+  const select=$('annualYear');
+  const previous=select.value;
+  annualReportData=null;
+  annualActions(false);
+  select.disabled=true;
+  $('annualReportContent').hidden=true;
+  select.replaceChildren();
+  $('annualStatus').textContent=chat?'正在查找可用年份…':'请先选择会话';
+  if(!chat)return;
+  try{
+    const result=await api('annual_years',{chat});
+    if(seq!==annualReportSeq)return;
+    if(result.error)throw new Error(result.error);
+    const years=result.years||[];
+    if(!years.length){$('annualStatus').textContent='该会话没有可统计年份';return;}
+    for(const y of years)select.add(new Option(`${y} 年`,String(y)));
+    select.disabled=false;
+    if(years.includes(Number(previous)))select.value=previous;
+    await loadAnnualReport();
+  }catch(e){if(seq===annualReportSeq)$('annualStatus').textContent='年份加载失败：'+e.message;}
+}
+async function loadAnnualReport(){
+  if(!curChat){$('annualStatus').textContent='请先选择会话';return;}
+  const seq=++annualReportSeq,year=Number($('annualYear').value);
+  annualReportData=null;
+  annualActions(false);
+  $('annualReportContent').hidden=true;
+  $('annualStatus').textContent='正在生成年度报告…';
+  try{
+    const d=await api('annual_report',{chat:curChat,year,reply_gap_minutes:replyGapMinutes});
+    if(seq!==annualReportSeq)return;
+    if(d.error)throw new Error(d.error);
+    if(!$('p-annual').classList.contains('active'))return;
+    renderAnnualReport(d,true);
+    annualReportData=d;annualActions(!!d.total);
+  }catch(e){if(seq===annualReportSeq)$('annualStatus').textContent='年度报告生成失败：'+(e.message||'请重试');}
+}
+function renderAnnualReport(d,show=false,printing=false){
+  if(show)$('annualReportContent').hidden=false;
+  const palette=CHART_PALETTES[printing?'sky':document.body.dataset.theme]||CHART_PALETTES.sky;
+  const total=d.total||0,self=d.self||0,other=d.other||0,share=total?self/total*100:0;
+  $('annualTitle').textContent=`${d.year} · ${currentChatName()}`;
+  $('annualSubtitle').textContent=`${fmt(total)} 条有效消息 · ${d.active_days} 个活跃日 · ${d.first?lengthDate(d.first)+' 至 '+lengthDate(d.last):'全年无记录'}`;
+  $('annualStatus').textContent=total?`${currentChatName()} · ${d.year} 年报告已生成`:`${currentChatName()} · ${d.year} 年没有有效消息`;
+  const i=d.interaction||{},reply=d.reply_timing||{};
+  const streakRange=d.longest_streak?`${d.longest_streak_start} 至 ${d.longest_streak_end}`:'—';
+  $('annualOverviewText').textContent=`这一年共有 ${fmt(total)} 条有效消息，分布在 ${fmt(d.active_days)} 个活跃日。记录覆盖 ${d.first?lengthDate(d.first)+' 至 '+lengthDate(d.last):'暂无有效日期'}；最长连续聊天为 ${fmt(d.longest_streak||0)} 天（${streakRange}）。${d.chat.startsWith('user:')?'本报告按稳定会话标识统计。':'此会话缺少稳定标识，仅能按显示名统计，同名或改名可能影响范围。'}`;
+  $('annualRhythmText').textContent=`最活跃月份是 ${d.best_month||'—'}，共 ${fmt(d.best_month_messages||0)} 条；消息最多的一天是 ${d.best_day||'—'}，共 ${fmt(d.best_day_messages||0)} 条。双方发出 ${fmt(d.text_characters||0)} 个文本字符，平均每条文本 ${Number(d.average_text_characters||0).toFixed(1)} 个字符。`;
+  $('annualInteractionText').textContent=`记录中的 ${fmt(i.sessions||0)} 个对话段里，双方都发过消息的有 ${fmt(i.both_sides_sessions||0)} 个；回复间隔中位数 ${replyDuration(reply.median_seconds)}，P90 ${replyDuration(reply.p90_seconds)}。通话记录 ${fmt(d.call_rows||0)} 条，其中 ${fmt(d.timed_calls||0)} 条带有明确时长，累计 ${d.timed_calls?callDuration(d.call_seconds):'暂无时长样本'}。这些数值描述记录中的时间与数量，不推断情绪或关系质量。`;
+  if(reply.minute_only_messages)$('annualInteractionText').textContent+=` ${fmt(reply.minute_only_messages)} 条只有分钟级时间，已排除出精确回复间隔样本。`;
+  $('annualCards').innerHTML=[
+    ['消息总数',fmt(total),''],['我发送',fmt(self),'green'],['对方 / 其他成员',fmt(other),''],
+    ['我发送占比',`${share.toFixed(1)}%`,'yellow'],['活跃天数',fmt(d.active_days),''],
+    ['最长连续活跃',`${fmt(d.longest_streak||0)} 天`,'green'],['全年文本字符',fmt(d.text_characters||0),''],
+    ['平均每条文本字符',Number(d.average_text_characters||0).toFixed(1),''],['最多消息的一天',d.best_day?`${d.best_day} · ${fmt(d.best_day_messages)}`:'—',''],
+    ['发起对话段 · 我 / 对方',`${fmt(i.self_starts||0)} / ${fmt(i.other_starts||0)}`,''],
+    ['双方均参与对话段',fmt(i.both_sides_sessions||0),''],['有效回复切换',`${fmt(reply.samples||0)} 次`,'']
+  ].map(([k,v,cls])=>`<div class="card"><div class="k">${k}</div><div class="v ${cls}">${v}</div></div>`).join('');
+  const axis={axisLabel:{color:palette.muted},axisLine:{lineStyle:{color:palette.line}},splitLine:{lineStyle:{color:palette.grid}}};
+  const empty={title:{text:'暂无年度消息',left:'center',top:'middle',textStyle:{color:palette.muted,fontSize:13}}};
+  const monthMap=new Map((d.months||[]).map(x=>[x.month,x]));
+  const months=Array.from({length:12},(_,i)=>{const month=`${d.year}-${String(i+1).padStart(2,'0')}`;return monthMap.get(month)||{month,self:0,other:0};});
+  set('annualMonths',months.length?{tooltip:{trigger:'axis',confine:true},legend:{top:0,textStyle:{color:palette.muted}},grid:{left:50,right:18,top:42,bottom:36},xAxis:{...axis,type:'category',data:months.map(x=>x.month.slice(5)+' 月')},yAxis:{...axis,type:'value'},series:[{name:'我',type:'bar',stack:'messages',data:months.map(x=>x.self),itemStyle:{color:palette.primary}},{name:'对方 / 其他',type:'bar',stack:'messages',data:months.map(x=>x.other),itemStyle:{color:palette.secondary}}]}:empty);
+  const days=(d.days||[]).slice().sort((a,b)=>b.messages-a.messages||a.date.localeCompare(b.date)).slice(0,15).reverse();
+  set('annualDays',days.length?{tooltip:{trigger:'axis',confine:true},grid:{left:12,right:30,top:12,bottom:14,containLabel:true},xAxis:{...axis,type:'value'},yAxis:{...axis,type:'category',inverse:true,data:days.map(x=>x.date),axisLabel:{...axis.axisLabel,width:85}},series:[{type:'bar',data:days.map(x=>x.messages),itemStyle:{color:palette.warm,borderRadius:[0,3,3,0]}}]}:empty);
+  set('annualShare',total?{tooltip:{trigger:'item',confine:true,formatter:p=>`${esc(p.name)}：${fmt(p.value)} 条（${p.percent}%）`},legend:{bottom:0,textStyle:{color:palette.muted}},series:[{type:'pie',radius:['38%','68%'],data:[{name:'我',value:self},{name:'对方 / 其他成员',value:other}],itemStyle:{borderColor:palette.border,borderWidth:2}}]}:empty);
+  set('annualHours',total?{tooltip:{},grid:{left:38,right:10,top:16,bottom:28},xAxis:{...axis,type:'category',data:Array.from({length:24},(_,i)=>`${i}时`),axisLabel:{...axis.axisLabel,interval:2}},yAxis:{...axis,type:'value'},series:[{type:'bar',data:d.hours,itemStyle:{color:palette.primary,borderRadius:[3,3,0,0]}}]}:empty);
+  set('annualWeekdays',total?{tooltip:{},grid:{left:38,right:10,top:16,bottom:28},xAxis:{...axis,type:'category',data:['周一','周二','周三','周四','周五','周六','周日']},yAxis:{...axis,type:'value'},series:[{type:'bar',data:d.weekdays,itemStyle:{color:palette.secondary,borderRadius:[3,3,0,0]}}]}:empty);
+  const median=reply.median_seconds, p90=reply.p90_seconds;
+  $('annualHighlights').innerHTML=`最长连续活跃 <b>${fmt(d.longest_streak||0)} 天</b>（${esc(streakRange)}）。<br>最活跃月份 <b>${esc(d.best_month||'—')}</b>（${fmt(d.best_month_messages||0)} 条），最活跃日 <b>${esc(d.best_day||'—')}</b>（${fmt(d.best_day_messages||0)} 条）。<br>文本字符：我 <b>${fmt(d.self_text_characters)}</b> · 对方 <b>${fmt(d.other_text_characters)}</b>。<br>发言切换间隔：中位数 <b>${replyDuration(median)}</b> · P90 <b>${replyDuration(p90)}</b>。<br>通话 <b>${fmt(d.call_rows)}</b> 条（${fmt(d.timed_calls)} 条有时长） · 累计 <b>${d.timed_calls?callDuration(d.call_seconds):'暂无样本'}</b> · 最长 <b>${d.timed_calls?callDuration(d.longest_call_seconds):'暂无样本'}</b>。`;
+  $('annualReportContent').dataset.year=String(d.year);
+  if(printing){
+    for(const id of ['annualMonths','annualDays','annualShare','annualHours','annualWeekdays']){
+      const chart=charts[id],box=$(id).parentElement;
+      chart.setOption({animation:false});
+      chart.getZr().flush();
+      let img=box.querySelector('.annual-print-chart');
+      if(!img){img=new Image();img.className='annual-print-chart';img.alt='';box.append(img);}
+      img.src=chart.getDataURL({pixelRatio:2,backgroundColor:'#fff'});
+    }
+  }
+}
+async function printAnnualReport(){
+  if(!annualReportData)return;
+  renderAnnualReport(annualReportData,false,true);
+  await Promise.all([...document.querySelectorAll('.annual-print-chart')].map(img=>img.decode().catch(()=>{})));
+  window.print();
+}
+window.addEventListener('beforeprint',()=>{if(annualReportData&&$('p-annual').classList.contains('active'))renderAnnualReport(annualReportData,false,true);});
+window.addEventListener('afterprint',()=>{if(annualReportData&&$('p-annual').classList.contains('active')){renderAnnualReport(annualReportData);window.dispatchEvent(new Event('resize'));}});
+function exportAnnualReport(){
+  if(!annualReportData)return;
+  const blob=new Blob([JSON.stringify({...annualReportData,chat:currentChatName()},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`${annualReportData.year}-${currentChatName().replace(/[\\/:*?"<>|]/g,'_')}-年度报告.json`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function downloadAnnualShareCard(){
+  if(!annualReportData)return;
+  const d=annualReportData,canvas=document.createElement('canvas');
+  canvas.width=1200;canvas.height=630;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#f2f8fc';ctx.fillRect(0,0,1200,630);
+  ctx.fillStyle='#d9edf6';ctx.fillRect(0,0,1200,14);
+  ctx.fillStyle='#183344';ctx.font='700 42px "Microsoft YaHei", sans-serif';ctx.fillText(`${d.year} · 聊天年度回顾`,72,100);
+  ctx.fillStyle='#567080';ctx.font='24px "Microsoft YaHei", sans-serif';ctx.fillText('仅含统计摘要，不含会话名称和聊天内容',72,145);
+  const cards=[
+    ['有效消息',fmt(d.total)],['活跃天数',fmt(d.active_days)],['最长连续聊天',`${fmt(d.longest_streak)} 天`],
+    ['文本字符',fmt(d.text_characters)],['双方都参与的对话段',fmt(d.interaction?.both_sides_sessions||0)],
+    ['累计通话时长',d.timed_calls?callDuration(d.call_seconds):'暂无样本']
+  ];
+  const positions=[[72,220],[440,220],[808,220],[72,390],[440,390],[808,390]];
+  for(let index=0;index<cards.length;index++){
+    const [x,y]=positions[index];
+    ctx.fillStyle='#ffffff';ctx.fillRect(x,y,320,128);
+    ctx.fillStyle='#527487';ctx.font='22px "Microsoft YaHei", sans-serif';ctx.fillText(cards[index][0],x+22,y+42);
+    ctx.fillStyle='#176c86';ctx.font='700 36px "Microsoft YaHei", sans-serif';ctx.fillText(cards[index][1],x+22,y+94,276);
+  }
+  ctx.fillStyle='#718895';ctx.font='18px "Microsoft YaHei", sans-serif';ctx.fillText('统计范围为所选年度和当前会话；记录缺失会影响统计。',72,580);
+  canvas.toBlob(blob=>{
+    if(!blob){alert('分享图生成失败');return;}
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download=`${d.year}-聊天年度回顾.png`;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  },'image/png');
+}
+
+let callStatsSeq=0;
+function callDuration(seconds){
+  if(!Number.isFinite(Number(seconds)))return '—';
+  const n=Math.max(0,Math.round(Number(seconds))),h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=n%60;
+  return h?`${h}小时${String(m).padStart(2,'0')}分${String(s).padStart(2,'0')}秒`:m?`${m}分${String(s).padStart(2,'0')}秒`:`${s}秒`;
+}
+function callDate(ts){const d=new Date(Number(ts)*1000);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
+async function loadCallStats(){
+  const seq=++callStatsSeq,windowMinutes=Number($('callWindow').value);
+  if(!Number.isInteger(windowMinutes)||windowMinutes<1||windowMinutes>1440){$('callStatus').textContent='消息关联窗口须为 1 到 1440 分钟';return;}
+  if($('callScope').value==='conversation'&&!curChat){$('callStatus').textContent='请选择一个会话，或将范围切换为所有会话';return;}
+  try{localStorage.setItem('callWindowMinutes',String(windowMinutes));}catch(e){}
+  $('callStatus').textContent='正在统计通话记录…';
+  for(const id of ['callStates','callDurations','callMonths','callHours','callWeekdays','callContacts'])if(charts[id])charts[id].clear();
+  try{
+    const data=await api('call_stats',{chat:$('callScope').value==='all'?'':curChat,window_minutes:windowMinutes});
+    if(seq!==callStatsSeq)return;
+    if(data.error)throw new Error(data.error);
+    renderCallStats(data);
+  }catch(e){if(seq===callStatsSeq)$('callStatus').textContent='通话统计失败：'+(e.message||'请重试');}
+}
+function renderCallStats(d){
+  for(const row of [...(d.contacts||[]),...(d.recent||[])])row.chat=chatLabel(row.chat_id,row.chat);
+  const windowMinutes=d.window_minutes;
+  const palette=CHART_PALETTES[document.body.dataset.theme]||CHART_PALETTES.sky;
+  const answered=d.answered||0,total=d.calls||0;
+  const rate=total?(answered/total*100).toFixed(1):'0.0';
+  const missedRate=total?((d.missed||0)/total*100).toFixed(1):'0.0';
+  $('callStatus').textContent=`${d.chat?currentChatName():'所有会话'} · ${fmt(total)} 条通话事件 · 时长可用 ${fmt(answered)} 条 · 未接/无应答 ${fmt(d.missed||0)} 条`;
+  $('callCards').innerHTML=[
+    ['通话事件',fmt(total),''],['有时长记录',fmt(answered), 'green'],['累计通话时长',callDuration(d.total_seconds),''],
+    ['平均时长',answered?callDuration(d.average_seconds):'暂无样本',''],['时长中位数',answered?callDuration(d.median_seconds):'暂无样本',''],
+    ['最长通话',answered?callDuration(d.longest_seconds):'暂无样本','yellow'],['未接 / 无应答',fmt(d.missed||0),'red'],
+    ['未接占比',`${missedRate}%`,'red'],['有时长记录占比',`${rate}%`,'green'],['取消 / 拒接',`${fmt(d.canceled||0)} / ${fmt(d.rejected||0)}`,'']
+  ].map(([k,v,cls])=>`<div class="card"><div class="k">${k}</div><div class="v ${cls}">${v}</div></div>`).join('');
+  const axis={axisLabel:{color:palette.muted},axisLine:{lineStyle:{color:palette.line}},splitLine:{lineStyle:{color:palette.grid}}};
+  const empty={title:{text:'暂无通话数据',left:'center',top:'middle',textStyle:{color:palette.muted,fontSize:13}}};
+  const statusData=Object.entries(d.statuses||{}).filter(([,v])=>v>0).map(([name,value])=>({name,value}));
+  set('callStates',statusData.length?{tooltip:{trigger:'item',confine:true,formatter:p=>`${esc(p.name)}：${fmt(p.value)} 条（${p.percent}%）`},legend:{bottom:0,type:'scroll',textStyle:{color:palette.muted}},series:[{type:'pie',radius:['38%','68%'],center:['50%','44%'],data:statusData,itemStyle:{borderColor:palette.line,borderWidth:2}}]}:empty);
+  const bins=d.duration_bins||[];
+  set('callDurations',answered?{tooltip:{trigger:'axis',confine:true},grid:{left:15,right:15,top:20,bottom:35,containLabel:true},xAxis:{...axis,type:'category',data:bins.map(x=>x.label),axisLabel:{...axis.axisLabel,interval:0,rotate:20}},yAxis:{...axis,type:'value',minInterval:1},series:[{type:'bar',data:bins.map(x=>x.count),itemStyle:{color:palette.primary,borderRadius:[3,3,0,0]}}]}:empty);
+  const months=d.months||[];
+  set('callMonths',months.length?{tooltip:{trigger:'axis',confine:true,formatter:p=>{const i=p[0]?.dataIndex,m=months[i];return `${esc(m.month)}<br>通话 ${fmt(m.calls)} 次 · 有时长 ${fmt(m.answered)} 次<br>累计 ${callDuration(m.seconds)}`;}},legend:{top:0,textStyle:{color:palette.muted}},grid:{left:50,right:50,top:42,bottom:65},xAxis:{...axis,type:'category',data:months.map(x=>x.month),axisLabel:{...axis.axisLabel,hideOverlap:true}},yAxis:[{...axis,type:'value',name:'次数',minInterval:1},{...axis,type:'value',name:'时长（小时）'}],dataZoom:[{type:'inside'},{type:'slider',height:18,bottom:5}],series:[{name:'通话次数',type:'bar',data:months.map(x=>x.calls),itemStyle:{color:palette.primary}},{name:'累计时长（小时）',type:'line',yAxisIndex:1,data:months.map(x=>+(x.seconds/3600).toFixed(2)),itemStyle:{color:'#e5a84b'}}]}:empty);
+  set('callHours',total?{tooltip:{trigger:'axis'},grid:{left:40,right:12,top:18,bottom:25},xAxis:{...axis,type:'category',data:Array.from({length:24},(_,i)=>`${i}时`),axisLabel:{...axis.axisLabel,interval:2}},yAxis:{...axis,type:'value',minInterval:1},series:[{type:'bar',data:d.hours,itemStyle:{color:'#53a58b',borderRadius:[3,3,0,0]}}]}:empty);
+  set('callWeekdays',total?{tooltip:{trigger:'axis'},grid:{left:40,right:12,top:18,bottom:25},xAxis:{...axis,type:'category',data:['周一','周二','周三','周四','周五','周六','周日']},yAxis:{...axis,type:'value',minInterval:1},series:[{type:'bar',data:d.weekdays,itemStyle:{color:'#df9561',borderRadius:[3,3,0,0]}}]}:empty);
+  const contacts=(d.contacts||[]).filter(x=>x.answered>0).slice(0,15).reverse();
+  set('callContacts',contacts.length?{tooltip:{trigger:'axis',axisPointer:{type:'shadow'},confine:true,formatter:p=>{const x=contacts[p[0].dataIndex];return `${esc(x.chat)}<br>累计 ${callDuration(x.total_seconds)} · ${fmt(x.answered)} 条有时长<br>平均 ${callDuration(x.average_seconds)} · 未接 ${fmt(x.missed)}`;}},grid:{left:12,right:18,top:14,bottom:16,containLabel:true},xAxis:{...axis,type:'value'},yAxis:{...axis,type:'category',inverse:true,data:contacts.map(x=>x.chat),axisLabel:{...axis.axisLabel,overflow:'truncate',width:130}},series:[{type:'bar',data:contacts.map(x=>x.total_seconds),itemStyle:{color:palette.secondary,borderRadius:[0,3,3,0]}}]}:empty);
+  const n=d.nearby||{};
+  $('callNearby').innerHTML=`<div>每次通话前 ${windowMinutes} 分钟：平均 <b>${total?Number((n.before_messages||0)/total).toFixed(1):'0'}</b> 条消息 · ${total?Number((n.before_chars||0)/total).toFixed(1):'0'} 个文本字符</div><div>每次通话后 ${windowMinutes} 分钟：平均 <b>${total?Number((n.after_messages||0)/total).toFixed(1):'0'}</b> 条消息 · ${total?Number((n.after_chars||0)/total).toFixed(1):'0'} 个文本字符</div><div class="call-nearby-note">消息数按全部通话事件计算，含系统记录过滤后的消息；窗口会重叠，表示时间相邻而非因果关系。</div>`;
+  $('callRecent').innerHTML=(d.recent||[]).map(r=>`<tr><td>${callDate(r.ts)}</td><td>${esc(r.chat)}</td><td>${r.is_self?'我方记录':'对方记录'}</td><td>${esc(r.status)}</td><td>${r.has_time?callDuration(r.seconds):'—'}</td><td>${fmt(r.before_messages)}</td><td>${fmt(r.after_messages)}</td></tr>`).join('')||'<tr><td colspan="7">暂无通话记录</td></tr>';
+}
+
+function lengthNumber(n){return n===null || n===undefined ? '暂无样本' : n.toLocaleString('zh-CN',{maximumFractionDigits:1});}
+function lengthPercent(s){return s.messages ? (s.long_messages/s.messages*100).toFixed(1)+'%' : '暂无样本';}
+function lengthDate(ts){if(!ts)return '—';const d=new Date(ts*1000);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function refreshLength(){renderLength();}
+async function renderLength(){
+  const seq=++lengthSeq, threshold=Number($('lengthThreshold').value);
+  $('lengthSummary').innerHTML='';$('lengthComparison').innerHTML='';lengthComparison=[];
+  for(const id of ['lDistribution','lMonths']) if(charts[id]) charts[id].clear();
+  $('lengthComparisonStatus').textContent='';
+  if(!$('lengthThreshold').value || !Number.isInteger(threshold)||threshold<1||threshold>100000){$('lengthStatus').textContent='长文本阈值请输入1到100000的整数';return;}
+  const from=$('lengthFrom').value,to=$('lengthTo').value;
+  if(from&&to&&from>to){$('lengthStatus').textContent='开始日期不能晚于结束日期';return;}
+  try{localStorage.setItem('lengthThreshold',String(threshold));}catch(e){}
+  $('lengthStatus').textContent='统计中…';
+  try{
+    const params={long_threshold:threshold,from,to};
+    const [detail,comparison]=await Promise.all([curChat?api('text_stats',{...params,chat:curChat}):Promise.resolve(null),api('text_stats',params)]);
+    if(seq!==lengthSeq)return;
+    if(detail?.error || comparison.error)throw new Error(detail?.error || comparison.error);
+    lengthComparison=(comparison.items||[]).map(row=>({...row,chat:chatLabel(row.chat_id,row.chat)}));
+    drawLengthComparison();
+    if(!detail){$('lengthStatus').textContent='请选择会话查看双方篇幅';return;}
+    const s=detail.self,o=detail.other;
+    $('lengthStatus').textContent=`${currentChatName()} · ${from||'最早记录'} 至 ${to||'最新记录'} · 非空文本 ${lengthNumber(s.messages+o.messages)} 条`;
+    const rows=[['文本条数','messages'],['总字符数','characters'],['每条平均字符数','mean'],['每条字符数中位数','median'],['含文本的发言轮数','turns'],['每轮平均字符数','turn_mean'],['每轮字符数中位数','turn_median'],[`长文本条数（>${threshold}字符）`,'long_messages']];
+    $('lengthSummary').innerHTML=rows.map(([title,key])=>`<tr><th>${title}</th><td>${lengthNumber(s[key])}</td><td>${lengthNumber(o[key])}</td></tr>`).join('')+`<tr><th>长文本占比</th><td>${lengthPercent(s)}</td><td>${lengthPercent(o)}</td></tr>`;
+    const axis={axisLabel:{color:'#8fa1c0'},axisLine:{lineStyle:{color:'#2c3850'}},splitLine:{lineStyle:{color:'#232e44'}}};
+    const empty={title:{text:'暂无非空文本',left:'center',top:'middle',textStyle:{color:'#8fa1c0',fontSize:13}}};
+    set('lDistribution',s.messages+o.messages?{animation:false,legend:{textStyle:{color:'#8fa1c0'}},grid:{left:12,right:12,top:45,bottom:18,containLabel:true},tooltip:{trigger:'axis',confine:true,formatter:ps=>`${ps[0].name} 字符`+ps.map(p=>{const side=p.seriesIndex===0?s:o;return `<br>${p.seriesName}：${lengthNumber(p.value)} 条 · ${side.messages?(p.value/side.messages*100).toFixed(1):'0.0'}%`;}).join('')},xAxis:{...axis,type:'value',minInterval:1},yAxis:{...axis,type:'category',inverse:true,data:['1–5','6–20','21–50','51–100','101–300','301+']},series:[{name:'我',type:'bar',data:s.bins,itemStyle:{color:'#4f8cff'}},{name:'对方 / 其他成员',type:'bar',data:o.bins,itemStyle:{color:'#3ddc84'}}]}:empty);
+    const months=detail.months||[];
+    set('lMonths',months.length?{animation:false,legend:{textStyle:{color:'#8fa1c0'}},tooltip:{trigger:'axis',confine:true},grid:{left:12,right:12,top:45,bottom:65,containLabel:true},xAxis:{...axis,type:'category',data:months.map(m=>m.month)},yAxis:{...axis,type:'value'},dataZoom:[{type:'inside'},{type:'slider',height:18,bottom:8}],series:[{name:'我',type:'line',data:months.map(m=>m.self),itemStyle:{color:'#4f8cff'}},{name:'对方 / 其他成员',type:'line',data:months.map(m=>m.other),itemStyle:{color:'#3ddc84'}}]}:empty);
+  }catch(e){if(seq===lengthSeq){$('lengthStatus').textContent='统计失败：'+(e.message||'请重试');$('lengthComparisonStatus').textContent='统计失败';}}
+}
+function drawLengthComparison(){
+  const kw=$('lengthSearch').value.trim().toLowerCase(),key=$('lengthSort').value;
+  const value=r=>key==='long_rate'?r.self.long_messages/r.self.messages:r.self[key];
+  const rows=lengthComparison.filter(r=>r.self.messages>0&&(!kw||r.chat.toLowerCase().includes(kw))).sort((a,b)=>value(b)-value(a)||b.self.messages-a.self.messages||a.chat.localeCompare(b.chat));
+  $('lengthComparisonStatus').textContent=`${fmt(rows.length)} 个会话 · 使用上方日期与长文本阈值`;
+  const body=$('lengthComparison');body.innerHTML='';
+  for(const r of rows){const tr=document.createElement('tr'),s=r.self;tr.innerHTML=`<td><button type="button">${esc(r.chat)}</button></td><td>${lengthNumber(s.messages)}</td><td>${lengthNumber(s.characters)}</td><td>${lengthNumber(s.median)}</td><td>${lengthNumber(s.turn_median)}</td><td>${lengthPercent(s)}</td><td>${lengthDate(r.first)} 至 ${lengthDate(r.last)}</td>`;tr.querySelector('button').onclick=()=>{selectChat(r.chat_id);$('lengthStatus').scrollIntoView({block:'start'});};body.appendChild(tr);}
+  if(!rows.length)body.innerHTML='<tr><td colspan="7">暂无符合条件的文本记录</td></tr>';
+}
+
+// ---------------- 数据加载 ----------------
+let loadSeq = 0; // 请求序号：快速切换会话时只渲染最新一次
+async function loadAll(){
+  if(!curChat) return;
+  const seq = ++loadSeq;
+  loading(true, '分析会话数据…');
+  setBar(0.15);
+  try{
+    const st = await api('stats', {chat: curChat, reply_gap_minutes: replyGapMinutes});
+    if(seq !== loadSeq) return;
+    if(st.error)throw new Error(st.error);
+    setBar(0.6);
+    hist = {stats: st};
+    renderOverview(st);
+    renderDuo(st);
+    if($('p-vocabulary').classList.contains('active')) renderVocabulary();
+    setBar(1);
+  }catch(error){
+    if(seq===loadSeq)$('selChat').textContent='读取统计失败：'+error.message;
+  }finally{if(seq===loadSeq)loading(false);}
+}
+
+// ---------------- 总览 ----------------
+function renderOverview(st){
+  renderPrecisionNote('replyPrecisionOverview',st.reply_timing);
+  const days = Math.max(st.active_days||1, 1);
+  $('ovCards').innerHTML = [
+    ['消息总数', fmt(st.total), ''],
+    ['我发送', fmt(st.self), 'green'],
+    ['对方 / 其他成员发送', fmt(st.other), ''],
+    ['我占比', (st.total? Math.round(st.self/st.total*100):0)+'%', 'yellow'],
+    ['有消息的天数', fmt(st.actual_active_days), ''],
+    ['记录跨度', fmt(st.active_days)+' 天', ''],
+    ['日均消息（按跨度）', st.daily_avg.toFixed(1), ''],
+    ['对话段数（间隔30分钟）', fmt(st.sessions), ''],
+    ['平均发言切换间隔', formatReplyAverage(st.reply_timing), ''],
+    ['每条文本平均字符数', (st.avg_len||0).toFixed(1), ''],
+    ['消息最多一天', (st.best_day||'')+' ('+fmt(st.best_day_cnt)+')', 'green'],
+  ].map(([k,v,cls]) => `<div class="card"><div class="k">${k}</div><div class="v ${cls}">${v}</div></div>`).join('');
+
+  // 类型环形
+  const types = st.types || {};
+  set('cTypes', {tooltip:{trigger:'item'},legend:{bottom:0,textStyle:{color:'#8fa1c0'}},series:[{type:'pie',radius:['38%','68%'],center:['50%','44%'],data:Object.entries(types).map(([k,v])=>({name:k,value:v})),itemStyle:{borderColor:'#1a2233',borderWidth:2}}]});
+
+  // 24h
+  set('cHours', {tooltip:{},grid:{left:40,right:10,top:20,bottom:24},xAxis:{type:'category',data:Array.from({length:24},(_,i)=>i+'时'),axisLabel:{color:'#8fa1c0',interval:1},axisLine:{lineStyle:{color:'#2c3850'}}},yAxis:{type:'value',axisLabel:{color:'#8fa1c0'},splitLine:{lineStyle:{color:'#232e44'}}},series:[{type:'bar',data:st.hours,itemStyle:{color:'#4f8cff',borderRadius:[4,4,0,0]}}]});
+
+  // 星期
+  const wk = ['一','二','三','四','五','六','日'];
+  set('cWeek', {tooltip:{},grid:{left:40,right:10,top:20,bottom:24},xAxis:{type:'category',data:wk.map(w=>'周'+w),axisLabel:{color:'#8fa1c0'},axisLine:{lineStyle:{color:'#2c3850'}}},yAxis:{type:'value',axisLabel:{color:'#8fa1c0'},splitLine:{lineStyle:{color:'#232e44'}}},series:[{type:'bar',data:st.week,itemStyle:{color:'#7c5cff',borderRadius:[4,4,0,0]}}]});
+
+  // 月度
+  renderMonthTrend(st);
+  renderCalendar(st);
+
+  renderReplyCharts('c', st.reply_timing);
+
+  // 表情
+  const emo = (st.emojis||[]).map(([k,v])=>({name:k,value:v}));
+  set('cEmojis', emo.length ? {tooltip:{},grid:{left:60,right:20,top:16,bottom:20},xAxis:{type:'value',axisLabel:{color:'#8fa1c0'},splitLine:{lineStyle:{color:'#232e44'}}},yAxis:{type:'category',data:emo.map(e=>e.name),axisLabel:{color:'#8fa1c0'}},series:[{type:'bar',data:emo.map(e=>e.value),itemStyle:{color:'#ffb454',borderRadius:[0,4,4,0]}}]}
+    : {title:{text:'暂无表情数据',textStyle:{color:'#8fa1c0',fontSize:12},left:'center',top:'middle'}});
+
+}
+
+function renderMonthTrend(st){
+  if(!st)return;
+  const monthMap=new Map();
+  for(const point of (st.daily_messages||[])){
+    const month=String(point.date||'').slice(0,7);
+    if(!month)continue;
+    monthMap.set(month,(monthMap.get(month)||0)+(Number(point.count)||0));
+  }
+  const all=(monthMap.size?Array.from(monthMap,([month,count])=>({month,count})):st.months||[]).sort((a,b)=>a.month.localeCompare(b.month));
+  const active=all.map((point,index)=>point.count>0?index:-1).filter(index=>index>=0);
+  const mode=$('monthRange').value||'smart';
+  let points=[],label='';
+  if(active.length){
+    const end=active[active.length-1];
+    if(mode==='all'){
+      points=all.slice(active[0],end+1);
+      label='全部有记录月份';
+    }else{
+      const span=mode==='smart'?Math.min(12,end-active[0]+1):Number(mode);
+      const start=Math.max(active[0],end-span+1);
+      points=all.slice(start,end+1);
+      label=mode==='smart'?'智能':`近 ${span} 个月`;
+    }
+  }
+  const palette=CHART_PALETTES[document.body.dataset.theme]||CHART_PALETTES.sky;
+  const values=points.map(point=>point.count);
+  const first=points[0]?.month||'—',last=points[points.length-1]?.month||'—';
+  $('monthRangeNote').textContent=points.length?`${label} · ${first} 至 ${last} · ${fmt(values.reduce((a,b)=>a+b,0))} 条`:'暂无月度消息';
+  set('cMonths',points.length?{
+    animation:false,
+    tooltip:{trigger:'axis',confine:true,formatter:params=>`${params[0]?.axisValue||''}<br>消息：${fmt(params[0]?.value||0)} 条`},
+    grid:{left:50,right:16,top:20,bottom:36},
+    xAxis:{type:'category',data:points.map(point=>point.month),axisLabel:{color:palette.muted,hideOverlap:true},axisLine:{lineStyle:{color:palette.line}}},
+    yAxis:{type:'value',min:0,axisLabel:{color:palette.muted,formatter:value=>fmt(value)},splitLine:{lineStyle:{color:palette.grid}}},
+    series:[{name:'消息',type:'line',smooth:.25,symbolSize:7,data:values,areaStyle:{color:`rgba(${palette.primaryRgb},.15)`},lineStyle:{color:palette.primary,width:3},itemStyle:{color:palette.primary}}]
+  }:{title:{text:'暂无月度消息',left:'center',top:'middle',textStyle:{color:palette.muted,fontSize:13}}});
+}
+
+function renderCalendar(st){
+  if(!st)return;
+  const data=st.daily_messages||[];
+  const years=[...new Set(data.map(d=>Number(d.date.slice(0,4))))].sort((a,b)=>a-b);
+  const select=$('calendarYear');
+  const previous=Number(select.value);
+  select.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join('');
+  if(!years.length){
+    $('calendarYearGrid').innerHTML='';
+    $('calendarStatus').textContent='暂无逐日消息记录';
+    return;
+  }
+  const year=years.includes(previous)?previous:years[years.length-1];
+  select.value=year;
+  const byDate=new Map(data.filter(d=>Number(d.date.slice(0,4))===year).map(d=>[d.date,d]));
+  const counts=[...byDate.values()].map(d=>d.count).filter(n=>n>0).sort((a,b)=>a-b);
+  const weekdays=['一','二','三','四','五','六','日'];
+  const root=$('calendarYearGrid');
+  root.innerHTML='';
+  for(let month=0;month<12;month++){
+    const section=document.createElement('section');
+    section.className='day-month';
+    const heading=document.createElement('h4');
+    heading.textContent=`${month+1}月`;
+    section.appendChild(heading);
+    const monthPoints=[...byDate.entries()].filter(([date])=>Number(date.slice(5,7))===month+1).map(([,point])=>point);
+    const selfTotal=monthPoints.reduce((sum,point)=>sum+point.self,0);
+    const otherTotal=monthPoints.reduce((sum,point)=>sum+point.other,0);
+    const monthTotal=selfTotal+otherTotal;
+    const summary=document.createElement('div');
+    summary.className='month-summary';
+    summary.textContent=monthTotal?`我 ${fmt(selfTotal)}（${(selfTotal/monthTotal*100).toFixed(1)}%） · 对方 ${fmt(otherTotal)}（${(otherTotal/monthTotal*100).toFixed(1)}%）`:'暂无消息';
+    section.appendChild(summary);
+    const grid=document.createElement('div');
+    grid.className='day-grid';
+    for(const day of weekdays){
+      const label=document.createElement('span');
+      label.className='day-weekday';
+      label.textContent=day;
+      grid.appendChild(label);
+    }
+    const offset=(new Date(year,month,1).getDay()+6)%7;
+    for(let i=0;i<offset;i++){
+      const blank=document.createElement('span');
+      blank.className='day-cell empty';
+      grid.appendChild(blank);
+    }
+    const days=new Date(year,month+1,0).getDate();
+    for(let day=1;day<=days;day++){
+      const date=`${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+      const point=byDate.get(date),count=point?.count||0;
+      const cell=document.createElement('button');
+      cell.type='button';
+      cell.className='day-cell';
+      cell.setAttribute('aria-label',`${date}，共${count}条消息，我${point?.self||0}条，对方${point?.other||0}条`);
+      const self=point?.self||0,other=point?.other||0;
+      const selfPct=count?self/count*100:0,otherPct=count?other/count*100:0;
+      cell.dataset.tip=`${date}\n消息：${fmt(count)} 条\n我：${fmt(self)} 条（${selfPct.toFixed(1)}%）\n对方 / 其他成员：${fmt(other)} 条（${otherPct.toFixed(1)}%）`;
+      if(count){
+        const rank=counts.findIndex(n=>n>=count);
+        cell.dataset.level=String(Math.min(5,Math.floor(Math.max(rank,0)/counts.length*5)+1));
+      }
+      cell.innerHTML=`<span>${day}</span><span class="day-count">${count?calendarCompact(count):''}</span>`;
+      cell.addEventListener('mouseenter',event=>showCalendarTooltip(event,cell));
+      cell.addEventListener('mousemove',event=>moveCalendarTooltip(event));
+      cell.addEventListener('mouseleave',hideCalendarTooltip);
+      cell.addEventListener('focus',event=>showCalendarTooltip(event,cell));
+      cell.addEventListener('blur',hideCalendarTooltip);
+      grid.appendChild(cell);
+    }
+    section.appendChild(grid);
+    root.appendChild(section);
+  }
+  const total=counts.reduce((sum,n)=>sum+n,0);
+  $('calendarStatus').textContent=`${year}年 · ${fmt(byDate.size)} 个有记录日期 · ${fmt(total)} 条消息`;
+}
+function calendarCompact(n){return fmt(n);}
+function showCalendarTooltip(event,cell){
+  if(!cell.dataset.tip){hideCalendarTooltip();return;}
+  const tip=$('calendarTooltip');
+  tip.textContent=cell.dataset.tip;
+  tip.classList.add('show');
+  moveCalendarTooltip(event);
+}
+function moveCalendarTooltip(event){
+  const tip=$('calendarTooltip');
+  if(!tip.classList.contains('show'))return;
+  const x=Math.min(event.clientX+14,innerWidth-tip.offsetWidth-8);
+  const y=Math.min(event.clientY+14,innerHeight-tip.offsetHeight-8);
+  tip.style.left=`${Math.max(8,x)}px`;
+  tip.style.top=`${Math.max(8,y)}px`;
+}
+function hideCalendarTooltip(){$('calendarTooltip').classList.remove('show');}
+
+function renderReplyCharts(prefix, timing){
+  const curve = timing?.curve || [];
+  const bins = timing?.distribution || [];
+  const empty = {title:{text:'暂无发言切换样本',left:'center',top:'middle',textStyle:{color:'#8fa1c0',fontSize:13}}};
+  const directions = [
+    {name:'双方合计',key:'',color:'#ffb454'},
+    {name:'我',key:'self_',color:'#4f8cff'},
+    {name:'对方',key:'other_',color:'#3ddc84'}
+  ];
+  const axis = {axisLabel:{color:'#8fa1c0'},axisLine:{lineStyle:{color:'#2c3850'}},splitLine:{lineStyle:{color:'#232e44'}}};
+  set(prefix+'ReplyCurve', curve.some(p=>p.samples) ? {
+    animation:false,
+    legend:{top:0,textStyle:{color:'#8fa1c0'}},
+    grid:{left:12,right:28,top:68,bottom:80,containLabel:true},
+    xAxis:{...axis,type:'log',min:1,max:10080,name:'间隔上限（分钟，对数刻度）',nameLocation:'middle',nameGap:35},
+    yAxis:{...axis,type:'value',name:'平均回复时长（分钟）',min:0},
+    dataZoom:[{type:'inside',filterMode:'none'},{type:'slider',bottom:8,height:20,filterMode:'none'}],
+    tooltip:{trigger:'axis',confine:true,formatter:params=>{
+      const point = curve[params[0]?.dataIndex];
+      if(!point) return '';
+      return `间隔小于 ${fmt(point.limit_minutes)} 分钟`+
+        directions.map(d=>`<br>${d.name}：${replyDuration(point[d.key+'average_seconds'])} · ${fmt(point[d.key+'samples']||0)} 次`).join('');
+    }},
+    series:directions.map((d,i)=>({
+      name:d.name,type:'line',smooth:false,connectNulls:false,symbolSize:6,
+      itemStyle:{color:d.color},
+      data:curve.map(p=>[p.limit_minutes,p[d.key+'average_seconds']===null?null:p[d.key+'average_seconds']/60]),
+      ...(i===0 ? {markLine:{silent:true,symbol:'none',label:{formatter:'当前上限',color:'#cbd5e1'},lineStyle:{color:'#cbd5e1',type:'dashed'},data:[{xAxis:timing.session_gap_seconds/60}]}} : {})
+    }))
+  } : empty);
+  set(prefix+'ReplyDistribution', bins.some(b=>b.samples) ? {
+    animation:false,
+    legend:{top:0,textStyle:{color:'#8fa1c0'}},
+    grid:{left:12,right:20,top:55,bottom:16,containLabel:true},
+    xAxis:{...axis,type:'value',name:'次数',minInterval:1},
+    yAxis:{...axis,type:'category',inverse:true,data:bins.map(b=>b.label)},
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},confine:true,formatter:params=>{
+      const b=bins[params[0].dataIndex];
+      const total=bins.reduce((s,x)=>s+x.samples,0);
+      return `${esc(b.label)}（含下限，不含上限）<br>双方合计：${fmt(b.samples)} 次 · ${(b.samples/total*100).toFixed(1)}%`+
+        directions.slice(1).map(d=>{
+          const count=b[d.key+'samples'];
+          const all=bins.reduce((s,x)=>s+x[d.key+'samples'],0);
+          return `<br>${d.name}：${fmt(count)} 次 · 占该方 ${all?(count/all*100).toFixed(1):'0.0'}%`;
+        }).join('');
+    }},
+    series:directions.slice(1).map(d=>({name:d.name,type:'bar',data:bins.map(b=>b[d.key+'samples']),itemStyle:{color:d.color}}))
+  } : empty);
+}
+
+function replyDuration(seconds){
+  if(seconds===null || !Number.isFinite(seconds)) return '暂无样本';
+  if(seconds===0) return '同秒';
+  if(seconds<1) return '不足 1 秒';
+  return seconds<60 ? seconds.toFixed(1)+' 秒' : (seconds/60).toFixed(2)+' 分钟';
+}
+
+function words(id, data, color){
+  const arr = (data||[]).slice(0,15);
+  set(id, arr.length ? {tooltip:{},grid:{left:70,right:20,top:16,bottom:20},xAxis:{type:'value',axisLabel:{color:'#8fa1c0'},splitLine:{lineStyle:{color:'#232e44'}}},yAxis:{type:'category',data:arr.map(x=>x[0]),axisLabel:{color:'#8fa1c0'},inverse:true},series:[{type:'bar',data:arr.map(x=>x[1]),itemStyle:{color,borderRadius:[0,4,4,0]}}]}
+    : {title:{text:'暂无数据',textStyle:{color:'#8fa1c0',fontSize:12},left:'center',top:'middle'}});
+}
+
+function selectVocabulary(mode){
+  vocabularyMode = mode;
+  document.querySelectorAll('.vocab-modes button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+    b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  });
+  $('vocabScope').options[1].disabled = mode !== 'characters';
+  if(mode !== 'characters') $('vocabScope').value = 'conversation';
+  renderVocabulary();
+}
+async function renderVocabulary(){
+  const seq = ++vocabularySeq;
+  const global = $('vocabScope').value === 'database';
+  $('vocabError').textContent = '';
+  $('vocabCoverage').textContent = '统计中…';
+  ['vSelf','vOther','vAll'].forEach(id => {
+    if(charts[id]) charts[id].clear();
+  });
+  try {
+    let report;
+    if(global) {
+      report = await api('global_characters');
+    } else {
+      if(!curChat || !hist.stats || hist.stats.chat !== curChat) {
+        $('vocabCoverage').textContent = curChat ? '统计中…' : '未选择会话';
+        return;
+      }
+      report = hist.stats.vocabulary;
+    }
+    if(seq !== vocabularySeq) return;
+    if(!report || report.error) throw new Error(report?.error || '用词统计暂不可用');
+    if(vocabularyMode === 'words' && report.segmentation_ok === false) {
+      throw new Error('分词词典加载失败，请重新启动程序');
+    }
+    $('vocabCoverage').textContent = `${global ? '所有会话' : currentChatName()} · ${fmt(report.texts || 0)} 条文本`;
+    const metric = report[vocabularyMode] || {};
+    vocabularyChart('vSelf', metric.self || [], '#4f8cff');
+    vocabularyChart('vOther', metric.other || [], '#3ddc84');
+    vocabularyChart('vAll', metric.all || [], '#ffb454');
+  } catch(e) {
+    if(seq !== vocabularySeq) return;
+    $('vocabCoverage').textContent = '';
+    $('vocabError').textContent = e.message || '统计失败，请重试';
+  }
+}
+function vocabularyChart(id, items, color){
+  if(!items.length) {
+    set(id, {title:{text:'暂无符合条件的数据',left:'center',top:'middle',textStyle:{fontSize:13,color:'#8fa1c0'}}});
+    return;
+  }
+  set(id, {
+    animation:false,
+    tooltip:{trigger:'item',confine:true,formatter:p=>{
+      const item = items[p.dataIndex];
+      return `${esc(item.term)}<br>出现 ${fmt(item.count)} 次<br>分布于 ${fmt(item.messages)} 条消息`;
+    }},
+    grid:{left:12,right:48,top:12,bottom:16,containLabel:true},
+    xAxis:{type:'value',minInterval:1,axisLabel:{color:'#8fa1c0'},splitLine:{lineStyle:{color:'#232e44'}}},
+    yAxis:{type:'category',inverse:true,data:items.map(x=>x.term),
+      axisLabel:{color:'#e6ecf7',width:115,overflow:'truncate',interval:0}},
+    dataZoom:items.length>18 ? [
+      {type:'inside',yAxisIndex:0,startValue:0,endValue:17,filterMode:'filter',zoomOnMouseWheel:false,moveOnMouseWheel:true},
+      {type:'slider',yAxisIndex:0,width:10,right:2,startValue:0,endValue:17,showDetail:false}
+    ] : [],
+    series:[{type:'bar',data:items.map(x=>x.count),barMaxWidth:20,itemStyle:{color},
+      label:{show:true,position:'right',color:'#8fa1c0',formatter:p=>fmt(p.value)}}]
+  });
+}
+
+// ---------------- 双人报告 ----------------
+function renderDuo(st){
+  renderPrecisionNote('replyPrecisionDuo',st.reply_timing);
+  renderReplyCharts('d', st.reply_timing);
+  const x = st.interaction || {};
+  const reply = st.reply_timing || {};
+  $('duoCards').innerHTML = [
+    ['对话段开启 · 我', fmt(x.self_starts||0), 'green'],
+    ['对话段开启 · 对方 / 其他成员', fmt(x.other_starts||0), ''],
+    ['双方都有发言的对话段', `${fmt(x.both_sides_sessions||0)} / ${fmt(x.sessions||0)}`, ''],
+    ['我发言轮数', fmt(x.self_turns||0), 'green'],
+    ['对方 / 其他成员发言轮数', fmt(x.other_turns||0), ''],
+    ['我回复间隔 中位数 / P90', `${formatSeconds(reply.self_median_seconds)} / ${formatSeconds(reply.self_p90_seconds)}`, ''],
+    ['对方 / 其他成员间隔 中位数 / P90', `${formatSeconds(reply.other_median_seconds)} / ${formatSeconds(reply.other_p90_seconds)}`, ''],
+    ['统计中的有效回复切换', `${fmt(reply.samples||0)} 次`, ''],
+  ].map(([k,v,cls]) => `<div class="card"><div class="k">${k}</div><div class="v ${cls}">${v}</div></div>`).join('');
+
+  const axis = {axisLabel:{color:'#8fa1c0'},axisLine:{lineStyle:{color:'#2c3850'}},splitLine:{lineStyle:{color:'#232e44'}}};
+  set('dStarts', {tooltip:{trigger:'axis'},legend:{bottom:0,textStyle:{color:'#8fa1c0'}},grid:{left:42,right:12,top:24,bottom:58},xAxis:{...axis,type:'category',data:['我','对方 / 其他成员']},yAxis:{...axis,type:'value',minInterval:1},series:[
+    {name:'开启的对话段',type:'bar',data:[x.self_starts||0,x.other_starts||0],barMaxWidth:60,itemStyle:{color:'#4f8cff'}}
+  ]});
+  set('dParticipation', {tooltip:{trigger:'axis'},legend:{bottom:0,textStyle:{color:'#8fa1c0'}},grid:{left:48,right:12,top:24,bottom:58},xAxis:{...axis,type:'category',data:['消息条数','发言轮数','文本字符数']},yAxis:{...axis,type:'value',max:100,axisLabel:{color:'#8fa1c0',formatter:'{value}%'}},series:[
+    {name:'我',type:'bar',data:[ratio(x.self_messages,x.self_messages,x.other_messages),ratio(x.self_turns,x.self_turns,x.other_turns),ratio(x.self_text_chars,x.self_text_chars,x.other_text_chars)],itemStyle:{color:'#4f8cff'}},
+    {name:'对方 / 其他成员',type:'bar',data:[ratio(x.other_messages,x.self_messages,x.other_messages),ratio(x.other_turns,x.self_turns,x.other_turns),ratio(x.other_text_chars,x.self_text_chars,x.other_text_chars)],itemStyle:{color:'#3ddc84'}}
+  ]});
+  const activity=x.activity||[];
+  set('dActivity', activity.length ? {tooltip:{trigger:'axis'},legend:{bottom:0,textStyle:{color:'#8fa1c0'}},grid:{left:48,right:12,top:24,bottom:48},xAxis:{...axis,type:'category',data:activity.map(m=>m.month),axisLabel:{color:'#8fa1c0',interval:Math.max(0,Math.ceil(activity.length/12)-1)}},yAxis:{...axis,type:'value',minInterval:1},series:[
+    {name:'有消息的天数',type:'bar',data:activity.map(m=>m.days),itemStyle:{color:'#4f8cff'}},
+    {name:'双方都有消息',type:'bar',data:activity.map(m=>m.both_days),itemStyle:{color:'#3ddc84'}}
+  ]} : {title:{text:'暂无活动数据',left:'center',top:'middle',textStyle:{color:'#8fa1c0',fontSize:13}}});
+}
+
+function ratio(value,a,b){return a+b ? value/(a+b)*100 : 0;}
+function formatSeconds(value){
+  if(value===null || value===undefined || !Number.isFinite(Number(value))) return '暂无样本';
+  const seconds=Number(value);
+  return seconds<60 ? `${seconds.toFixed(1)} 秒` : `${(seconds/60).toFixed(1)} 分钟`;
+}
+
+function fmtDays(a,b){
+  if(!a||!b) return '—';
+  return Math.round((b-a)/86400)+' 天';
+}
+
+// ---------------- 记录分析 ----------------
+const recordChartIds=['recordMonths','recordSenders','recordTypes','recordChats'];
+let recordFiltersReady=null;
+function prepareRecordFilters(){
+  if(!recordFiltersReady)recordFiltersReady=api('search_filters').then(options=>{
+    const previous=$('recordChat').value;
+    $('recordChat').replaceChildren(new Option('所有会话',''));
+    $('recordType').replaceChildren(new Option('全部类型',''));
+    for(const chat of options.chats||[])$('recordChat').add(new Option(chatLabel(chat.id,chat.name),chat.id));
+    for(const type of options.types||[])$('recordType').add(new Option(type,type));
+    if([...$('recordChat').options].some(x=>x.value===previous))$('recordChat').value=previous;
+  }).catch(error=>{recordFiltersReady=null;throw error;});
+  return recordFiltersReady;
+}
+function recordQuery(){
+  const params={q:$('kwInput').value.trim(),page:recordPage,ps:25,sender:$('recordSender').value};
+  if($('recordChat').value)params.chat=$('recordChat').value;
+  if($('recordType').value)params.type=$('recordType').value;
+  if($('recordFrom').value)params.from=$('recordFrom').value;
+  if($('recordTo').value)params.to=$('recordTo').value;
+  return params;
+}
+function clearRecordCharts(){
+  for(const id of recordChartIds){if(charts[id])charts[id].clear();}
+}
+function setRecordEmpty(message){
+  $('recordAnalysis').hidden=true;
+  $('recordActions').hidden=true;
+  $('hitList').innerHTML=`<div style="color:var(--tx2);padding:20px;text-align:center">${esc(message)}</div>`;
+  clearRecordCharts();
+}
+async function doSearch(){
+  const kw = $('kwInput').value.trim();
+  if(!kw){setRecordEmpty('请输入关键词');return;}
+  if(recordBusy){recordPending=true;return;}
+  try{await prepareRecordFilters();}catch(e){setRecordEmpty('筛选项加载失败：'+e.message);return;}
+  if(recordBusy){recordPending=true;return;}
+  const requestedQuery=JSON.stringify({...recordQuery(),page:1});
+  if(requestedQuery!==recordLastQuery){recordPage=1;recordLastQuery=requestedQuery;}
+  recordBusy=true;
+  const params=recordQuery();
+  const seq=++recordAnalysisSeq;
+  const button=document.querySelector('#p-records .searchbar button');
+  button.disabled=true;button.textContent='搜索中…';
+  $('hitList').setAttribute('aria-busy','true');
+  if(charts.recordMonths)clearRecordCharts();
+  try{
+    const d=await api('search',params);
+    if(seq!==recordAnalysisSeq)return;
+    if(d.error)throw new Error(d.error);
+    for(const row of [...(d.msgs||[]),...(d.analysis?.chats||[])])row.chat=chatLabel(row.chat_id,row.chat);
+    renderRecordAnalysis(d.analysis||{},params);
+    renderSearchResults(d,kw);
+  }catch(e){
+    if(seq===recordAnalysisSeq)setRecordEmpty('搜索失败：'+(e.message||String(e)));
+  }finally{
+    recordBusy=false;
+    button.disabled=false;button.textContent='搜索';
+    $('hitList').setAttribute('aria-busy','false');
+    if(recordPending){recordPending=false;doSearch();}
+  }
+}
+function changeRecordPage(delta){
+  if(recordBusy)return;
+  const page=recordPage+delta;
+  if(page<1)return;
+  recordPage=page;
+  doSearch();
+}
+function recordFilterChanged(){
+  recordPage=1;
+  recordLastQuery='';
+  if($('kwInput').value.trim())doSearch();
+}
+function highlightSearch(text,keyword){
+  const safe=esc(text);
+  if(!keyword)return safe;
+  const escaped=keyword.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return safe.replace(new RegExp(escaped,'gi'),match=>`<mark>${match}</mark>`);
+}
+function renderSearchResults(d,keyword){
+  const hits=d.msgs||[],pages=Math.max(1,Number(d.pages)||1),total=Number(d.total)||0;
+  recordResultChats=hits.map(hit=>({id:hit.chat_id,name:hit.chat||''}));
+  $('recordActions').hidden=false;
+  $('recordCount').textContent=`符合当前筛选 ${fmt(total)} 条 · 第 ${d.page||recordPage} 页 / ${pages} 页`;
+  $('recordPage').textContent=`${d.page||recordPage} / ${pages}`;
+  $('recordPrev').disabled=(d.page||recordPage)<=1;
+  $('recordNext').disabled=(d.page||recordPage)>=pages;
+  if(!hits.length){$('hitList').innerHTML='<div style="color:var(--tx2);padding:20px;text-align:center">没有符合条件的记录</div>';return;}
+  $('hitList').innerHTML=hits.map(h=>{
+    const body=h.readable||h.excerpt||'此类型消息没有可显示的文字摘要';
+    const date=Number(h.ts)>0?new Date(Number(h.ts)*1000).toLocaleString('zh-CN',{hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',...(h.minute_only?{}:{second:'2-digit'})}):'时间未知';
+    return `<article class="hit"><header class="hit-head"><time class="tm">${esc(date)}</time><span class="who ${h.self?'':'o'}">${h.self?'我':'对方'}</span><span class="message-type">${esc(h.type||'未知类型')}</span><button class="chat-link" type="button" data-chat-index="${recordResultChats.findIndex(chat=>chat.id===h.chat_id)}">${esc(h.chat||'未知会话')} · 筛选此会话</button></header><div class="message-body">${highlightSearch(body,keyword)}</div></article>`;
+  }).join('');
+  for(const button of $('hitList').querySelectorAll('[data-chat-index]'))button.onclick=()=>{const chat=recordResultChats[Number(button.dataset.chatIndex)];if(chat){ensureRecordChatOption(chat.id,chat.name);$('recordChat').value=chat.id;recordFilterChanged();}};
+}
+function ensureRecordChatOption(id,name){if(![...$('recordChat').options].some(option=>option.value===id))$('recordChat').add(new Option(name,id));}
+function renderRecordAnalysis(a,params){
+  $('recordAnalysis').hidden=false;
+  const total=Number(a.total)||0,self=Number(a.self)||0,other=Number(a.other)||0;
+  const first=a.first?new Date(Number(a.first)*1000).toLocaleDateString('zh-CN'):'—';
+  const last=a.last?new Date(Number(a.last)*1000).toLocaleDateString('zh-CN'):'—';
+  const topChat=(a.chats||[])[0];
+  const selectedChat=params.chat?$('recordChat').selectedOptions[0]?.textContent||chatLabel(params.chat):'所有会话';
+  const cards=[
+    ['命中总数',fmt(total)],['我提到',`${fmt(self)} · ${total?(self/total*100).toFixed(1):'0.0'}%`],
+    ['对方提到',`${fmt(other)} · ${total?(other/total*100).toFixed(1):'0.0'}%`],
+    ['涉及会话',fmt(a.chat_count||0)],['最早命中',first],['最近命中',last],
+    ['出现最多的会话',topChat?`${topChat.chat} · ${fmt(topChat.count)} 条`:'—'],['搜索范围',selectedChat]
+  ];
+  $('recordSummary').innerHTML=cards.map(([label,value])=>`<div class="card"><div class="k">${esc(label)}</div><div class="v">${esc(value)}</div></div>`).join('');
+  const palette=CHART_PALETTES[document.body.dataset.theme]||CHART_PALETTES.sky;
+  const axis={axisLabel:{color:palette.muted},axisLine:{lineStyle:{color:palette.line}},splitLine:{lineStyle:{color:palette.grid}}};
+  const empty=text=>({title:{text,left:'center',top:'middle',textStyle:{fontSize:13,color:palette.muted}}});
+  const months=(a.months||[]).slice(-36);
+  const monthlyMap=new Map(months.map(item=>[item.month,item.count]));
+  let fullMonths=months;
+  if(months.length){
+    const [sy,sm]=months[0].month.split('-').map(Number),[ey,em]=months[months.length-1].month.split('-').map(Number);
+    fullMonths=[];
+    for(let i=0;i<=(ey-sy)*12+em-sm;i++){const date=new Date(sy,sm-1+i,1);const key=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;fullMonths.push({month:key,count:monthlyMap.get(key)||0});}
+  }
+  set('recordMonths',total?{animation:false,tooltip:{trigger:'axis'},grid:{left:45,right:12,top:20,bottom:30},xAxis:{...axis,type:'category',data:fullMonths.map(item=>item.month)},yAxis:{...axis,type:'value',minInterval:1},series:[{type:'bar',data:fullMonths.map(item=>item.count),itemStyle:{color:palette.primary,borderRadius:[3,3,0,0]}}]}:empty('暂无关键词命中'));
+  set('recordSenders',total?{animation:false,tooltip:{trigger:'item'},legend:{bottom:0,textStyle:{color:palette.muted}},series:[{type:'pie',radius:['42%','70%'],data:[{name:'我',value:self},{name:'对方',value:other}].filter(item=>item.value>0),itemStyle:{borderColor:palette.border,borderWidth:2}}]}:empty('暂无关键词命中'));
+  const types=(a.types||[]).slice(0,8).reverse();
+  set('recordTypes',types.length?{animation:false,tooltip:{trigger:'axis'},grid:{left:12,right:24,top:12,bottom:12,containLabel:true},xAxis:{...axis,type:'value',minInterval:1},yAxis:{...axis,type:'category',inverse:true,data:types.map(item=>item.type)},series:[{type:'bar',data:types.map(item=>item.count),itemStyle:{color:palette.secondary,borderRadius:[0,3,3,0]}}]}:empty('暂无类型数据'));
+  const chatsByCount=(a.chats||[]).slice(0,8).reverse();
+  set('recordChats',chatsByCount.length?{animation:false,tooltip:{trigger:'axis'},grid:{left:12,right:24,top:12,bottom:12,containLabel:true},xAxis:{...axis,type:'value',minInterval:1},yAxis:{...axis,type:'category',inverse:true,data:chatsByCount.map(item=>item.chat),axisLabel:{...axis.axisLabel,width:110,overflow:'truncate'}},series:[{type:'bar',data:chatsByCount.map(item=>item.count),itemStyle:{color:palette.warm,borderRadius:[0,3,3,0]}}]}:empty('暂无会话数据'));
+}
+async function exportJson(){
+  if(!curChat) return;
+  const d = await api('export', {chat: curChat, fmt: 'json'},'POST');
+  alert('已导出 '+fmt(d.count)+' 条 → ' + d.file);
+}
+function showImport(){
+  switchTab('data');
+  $('dataImportCenter').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function renderPrecisionNote(id,timing){
+  const count=Number(timing?.minute_only_messages)||0;
+  $(id).hidden=!count;
+  $(id).textContent=count?`${fmt(count)} 条消息只有分钟级时间，已排除出精确回复间隔样本。消息数量、日期和文本统计仍包含这些记录。`:'';
+}
+function setPasteBusy(phase){
+  pasteBusy=Boolean(phase);
+  for(const id of ['pasteClipboard','pastePreview','pasteClear','pasteToday','pasteYesterday','pasteConfirmDate'])$(id).disabled=pasteBusy;
+  for(const id of ['pasteText','pasteDate','pasteSelf','pasteChat','pasteName'])$(id).disabled=phase==='save';
+  if(importMode==='screen')$('pasteSelf').disabled=true;
+  updateScreenControls();
+  $('dataImportCenter').setAttribute('aria-busy',String(pasteBusy));
+  updatePasteSave();
+}
+function resetPastePreview(keepDate=false){
+  ++pasteGeneration;
+  pasteController?.abort();pasteController=null;
+  pasteData=null;pastePage=1;
+  $('pasteResult').hidden=true;
+  $('screenSummaryDownload').hidden=true;
+  for(const id of ['pasteRows','pastePeople','pasteWords','pasteHan','pasteSummary','pasteIssue'])$(id).replaceChildren();
+  $('pasteSelf').replaceChildren(new Option('请选择自己的昵称',''));
+  $('pasteChat').replaceChildren(new Option('新建会话',''));
+  $('pasteName').value='';
+  $('pasteNameWrap').hidden=false;
+  $('pasteStatus').dataset.error='false';
+  $('pasteStatus').textContent=importMode==='screen'?'':$('pasteText').value.trim()?'内容已更改，请重新预览。':'仅处理这次复制的内容，不会读取微信全部历史，也不会自动同步。';
+  if(!keepDate){$('pasteDate').value='';$('pasteDateWrap').hidden=true;}
+}
+function invalidatePaste(keepDate=false){
+  if($('pasteText').disabled)return;
+  resetPastePreview(keepDate);
+  pasteSavedChat='';
+  $('pasteReceipt').hidden=$('pasteViewSaved').hidden=true;
+  $('pasteSavedStatus').textContent='';
+  setPasteBusy('');
+}
+function clearPaste(){
+  if(pasteBusy)return;
+  $('pasteText').value='';
+  invalidatePaste();
+  $('pasteText').focus();
+}
+function previewPasteDay(offset){
+  if(pasteBusy)return;
+  const day=new Date();
+  day.setDate(day.getDate()+offset);
+  $('pasteDate').value=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
+  invalidatePaste(true);
+  previewPaste();
+}
+async function readPasteClipboard(){
+  if(pasteBusy)return;
+  if(importMode!=='paste')chooseInputMode('paste');
+  const revision=pasteGeneration;
+  try{
+    if(!navigator.clipboard?.readText)throw new Error('unavailable');
+    const text=await navigator.clipboard.readText();
+    if(revision!==pasteGeneration)return;
+    if(!text.trim())throw new Error('empty');
+    $('pasteText').value=text;
+    invalidatePaste();
+    await previewPaste();
+  }catch(error){
+    if(revision!==pasteGeneration)return;
+    $('pasteStatus').dataset.error='true';
+    $('pasteStatus').textContent=error.message==='empty'?'剪贴板没有文字。请先在微信复制聊天。':'浏览器没有允许读取剪贴板。请点击上面的文字框，按 Ctrl+V 粘贴，再点“预览并分析”。';
+    $('pasteText').focus();
+  }
+}
+async function pasteJSON(route,body,signal){
+  const response=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);
+  return result;
+}
+async function previewPaste(){
+  if(pasteBusy)return;
+  const input=currentChatInput(),date=$('pasteDate').value;
+  if(importMode==='screen'&&(!$('screenReviewed').checked||!screenDraft.length)){$('screenStatus').textContent='请先核对识别的消息，再勾选确认。';return;}
+  if(importMode==='paste'&&!input.text.trim()){$('pasteStatus').dataset.error='true';$('pasteStatus').textContent='先从微信复制一段聊天，再粘贴到文字框。';$('pasteText').focus();return;}
+  const generation=++pasteGeneration;
+  pasteController?.abort();pasteController=new AbortController();
+  pasteData=null;$('pasteResult').hidden=true;
+  setPasteBusy('preview');
+  $('pasteStatus').dataset.error='false';$('pasteStatus').textContent='正在识别消息、昵称和时间…';
+  try{
+    const [result,contacts]=await Promise.all([pasteJSON('paste_preview',{...input,date},pasteController.signal),api('chats',{min:1,limit:0})]);
+    if(generation!==pasteGeneration)return;
+    pasteData=result;pastePage=1;availableChats=contacts.chats||[];
+    $('pasteResult').hidden=false;
+    $('pasteSummary').textContent=result.plain?`本次文字分析 · ${fmt(result.characters)} 个字符`:`预览 ${fmt(result.rows.length)} 条消息 · ${fmt(result.characters)} 个文本字符`;
+    $('pasteIssue').textContent=result.issue||(result.minute_only?`${fmt(result.minute_only)} 条只有分钟级时间，不参与精确回复时长。`:'日期、时间及昵称已识别，保存前请核对发送人和正文。');
+    $('pasteDateWrap').hidden=!result.needs_date;
+    $('pastePeople').innerHTML=(result.people||[]).map(person=>`<span><strong>${esc(person.name)}</strong> · ${fmt(person.count)} 条（${(person.count*100/result.rows.length).toFixed(1)}%） · ${fmt(person.chars)} 字符</span>`).join('');
+    for(const [id,label,terms] of [['pasteWords','高频词',result.words],['pasteHan','汉字频率',result.han]]){
+      $(id).innerHTML=`<strong>${label}</strong>　`+(terms?.length?terms.map(item=>`<span>${esc(item.term)} ${fmt(item.count)}</span>`).join(''):'暂无可统计项');
+    }
+    $('pasteSelf').replaceChildren(new Option('请选择自己的昵称',''));
+    (result.people||[]).forEach((person,index)=>{
+      $('pasteSelf').add(new Option(person.name,String(index)));
+    });
+    $('pasteSelf').add(new Option('这段消息中没有我','none'));
+    if(importMode==='screen'){
+      const self=(result.people||[]).findIndex(person=>person.name==='我');
+      $('pasteSelf').value=self<0?'none':String(self);
+    }
+    $('pasteChat').replaceChildren(new Option('新建会话',''));
+    for(const chat of availableChats)$('pasteChat').add(new Option(`${chatLabel(chat.id,chat.name)} · ${fmt(chat.total)} 条`,chat.id));
+    $('pasteMapping').hidden=Boolean(result.issue);
+    $('pasteSave').hidden=Boolean(result.issue);
+    $('screenSummaryDownload').hidden=importMode!=='screen';
+    changePasteTarget();
+    renderPasteRows();
+    $('pasteStatus').textContent=result.issue?'本次分析已完成。':importMode==='screen'?'已按核对的发言人区分双方。请选择要保存的会话。':'预览完成。确认自己的昵称与目标会话后即可保存。';
+    $('pasteTableWrap').scrollTop=0;
+    $('pasteStatus').scrollIntoView({block:'start'});
+  }catch(error){
+    if(generation!==pasteGeneration||error.name==='AbortError')return;
+    $('pasteStatus').dataset.error='true';$('pasteStatus').textContent=error.message;
+  }finally{
+    if(generation===pasteGeneration){pasteController=null;setPasteBusy('');}
+  }
+}
+function renderPasteRows(){
+  const rows=pasteData?.rows||[],pages=Math.max(1,Math.ceil(rows.length/50));
+  $('pasteTableWrap').hidden=!rows.length;
+  $('pastePages').hidden=rows.length<=50;
+  $('pasteRows').innerHTML=rows.slice((pastePage-1)*50,pastePage*50).map(row=>`<tr><td>${esc(row.when||'时间未知')}</td><td>${esc(row.sender)}</td><td class="body">${esc(row.content)}</td></tr>`).join('');
+  $('pastePageText').textContent=`${pastePage} / ${pages}`;
+  $('pastePrev').disabled=pastePage<=1;$('pasteNext').disabled=pastePage>=pages;
+}
+function changePastePage(delta){
+  const pages=Math.max(1,Math.ceil((pasteData?.rows.length||0)/50));
+  pastePage=Math.min(pages,Math.max(1,pastePage+delta));renderPasteRows();$('pasteTableWrap').scrollTop=0;
+}
+function changePasteTarget(){
+  $('pasteNameWrap').hidden=Boolean($('pasteChat').value);
+  updatePasteSave();
+}
+function updatePasteSave(){
+  const self=$('pasteSelf').value,target=$('pasteChat').value;
+  const ready=pasteData&&!pasteData.issue&&self!==''&&(target||$('pasteName').value.trim());
+  $('pasteSave').disabled=pasteBusy||!ready;
+  $('pasteMappingNote').textContent=!pasteData||pasteData.issue?'':self==='none'?'本次全部消息将计为对方 / 其他成员，请确认这段确实没有自己的发言。':self===''?'选择自己的昵称后，对方和其他群成员会归入另一方。':target?'保存时合并到所选会话，保留旧消息并检查重复。':'新会话仅按你填写的名称保存，不会自动认定为已有的同名联系人。';
+}
+async function savePaste(){
+  if(pasteBusy||$('pasteSave').disabled)return;
+  const data=pasteData,value=$('pasteSelf').value;
+  const request={...currentChatInput(),date:$('pasteDate').value,self:value==='none'?'':data.people[Number(value)]?.name||'',no_self:value==='none',chat:$('pasteChat').value,name:$('pasteName').value,preview:data.preview};
+  setPasteBusy('save');
+  $('pasteSavedStatus').textContent='正在核对并保存，原有记录会保留…';
+  $('pasteSavedStatus').dataset.error='false';
+  try{
+    const result=await pasteJSON('paste_import',request);
+    pasteSavedChat=result.chat;
+    $('pasteText').value='';
+    clearScreenContent();
+    resetPastePreview();
+    $('pasteViewSaved').hidden=false;
+    $('pasteSavedStatus').textContent=`已保存到统计 · 新增 ${fmt(result.import.imported)} 条 · 重复 ${fmt(result.import.duplicates)} 条。`;
+    try{
+      await refreshAfterDataChange(result.import.count,result.chat);
+      $('pasteReceiptText').textContent=`${chatLabel(result.chat)} · ${$('pasteSavedStatus').textContent}`;
+      $('pasteReceipt').hidden=curChat!==result.chat;
+      switchTab('overview');
+    }catch(error){
+      $('pasteSavedStatus').textContent+=` 记录已保存，统计刷新未完成，可重新打开页面。${error.message}`;
+    }
+  }catch(error){
+    $('pasteSavedStatus').dataset.error='true';$('pasteSavedStatus').textContent=error.message;
+  }finally{setPasteBusy('');}
+}
+async function openSavedPaste(){
+  if(!pasteSavedChat)return;
+  $('showAllChats').checked=true;$('chatSearch').value='';curChat=pasteSavedChat;
+  await loadChats();switchTab('overview');
+}
+async function discover(){
+  loading(true, '正在查找可分析的聊天记录文件…');
+  try{
+    const d = await api('discover');
+    if(d.error)throw new Error(d.error);
+    renderDiscover(d.dirs || [], d.exports || [], d.jsonl || []);
+  }catch(e){alert('查找失败：'+e.message);}
+  finally{loading(false);}
+}
+function openDiscover(){ $('discoverModal').classList.add('show'); }
+function closeDiscover(){ $('discoverModal').classList.remove('show'); }
+function renderDiscover(dirs, exportFiles, importedFiles){
+  const bd = $('discoverList');
+  const esc = s => (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  exportFiles=exportFiles||[];
+  importedFiles=importedFiles||[];
+  if(!exportFiles.length && !importedFiles.length){
+    bd.innerHTML = '<div style="color:var(--tx2);padding:24px;line-height:1.9">没有找到兼容的聊天记录文件。可以回到数据页，直接粘贴从微信复制的聊天。<div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="guideFromEmpty">粘贴微信聊天</button><button class="btn" id="chooseExportFromEmpty">选择已有文件</button></div></div>';
+    bd.querySelector('#chooseExportFromEmpty').onclick=()=>{closeDiscover();$('jsonlUpload').click();};
+    bd.querySelector('#guideFromEmpty').onclick=()=>{closeDiscover();showImport();chooseInputMode('paste');$('pasteText').focus();};
+    openDiscover();
+    return;
+  }
+  let html = '';
+  if(exportFiles.length){
+    html += '<div style="font-size:13px;color:var(--tx2);margin-bottom:10px">找到这些可分析的聊天记录，选择一份开始导入：</div>';
+    for(const file of exportFiles){
+      html += `<div class="dc-item"><div class="r1"><span class="dc-badge jsonl">可导入</span><span class="dc-path">${esc(file.name||file.path)}</span></div>
+        <div class="dc-meta">${esc(file.format||'聊天记录导出')} · ${fmtBytes(file.size||0)}${file.updated?' · 更新 '+esc(file.updated):''}</div>
+        <div class="dc-path" style="margin:4px 0 8px">${esc(file.path)}</div>
+        <div class="dc-acts"><button class="btn" data-import="${esc(file.path)}">导入并分析</button></div></div>`;
+    }
+  }else if(importedFiles.length){
+    html += '<div style="font-size:13px;color:var(--tx2);margin-bottom:10px">没有找到新的导出文件。已导入的文件：</div>';
+  }
+  for(const item of importedFiles.filter(item=>!exportFiles.some(file=>file.path.toLowerCase()===item.path.toLowerCase()))){
+    html += `<div class="dc-item"><div class="r1"><span class="dc-badge jsonl">已导入</span><span class="dc-path">${esc(item.path)}</span></div><div class="dc-meta">${fmtBytes(item.size||0)}</div></div>`;
+  }
+  if(dirs.length)html+='<details style="margin-top:12px"><summary>本机微信目录详情</summary>';
+  for(const d of dirs){
+    const badge = d.format==='new' ? '<span class="dc-badge new">微信 4.0 新版</span>' : '<span class="dc-badge old">微信旧版</span>';
+    const acts = [];
+    if(d.jsonl && d.jsonl.length){
+      for(const j of d.jsonl.slice(0,4)){
+        acts.push(`<button class="btn" data-import="${esc(j)}">导入 ${esc(j.split(/[\\/]/).pop())}</button>`);
+      }
+      if(d.jsonl.length>4) acts.push(`<span class="dc-none">…还有 ${d.jsonl.length-4} 个文件</span>`);
+    } else {
+      acts.push('<span class="dc-none">微信数据库已加密，目前不能直接读取。可回到数据页粘贴微信聊天。</span>');
+    }
+    const accts = (d.accounts_list||[]).slice(0,6).join('、');
+    html += `<div class="dc-item"><div class="r1">${badge}<span class="dc-path">${esc(d.path)}</span></div>
+      <div class="dc-meta">${esc(d.origin)} · ${d.message_dbs} 个消息库分片 · 账号 ${d.accounts} 个：${esc(accts)}${(d.accounts||0)>6?' 等':''} · 最近更新 ${esc(d.updated||'-')}</div>
+      <div class="dc-acts">${acts.join('')}</div></div>`;
+  }
+  if(dirs.length)html+='</details>';
+  bd.innerHTML = html;
+  for(const btn of bd.querySelectorAll('[data-import]'))btn.onclick=()=>importPath(btn.dataset.import);
+  openDiscover();
+}
+async function importPath(p){
+  closeDiscover();
+  if(!p) return;
+  importUploadBusy=true;
+  $('analyzeImported').hidden=true;
+  $('importStateText').textContent='正在读取所选聊天记录…';
+  $('importOutcome').textContent='文件会在这台电脑上检查并合并，已有统计不会被覆盖。';
+  try{
+    await api('import', {path: p},'POST');
+    importUploadBusy=false;
+    startImportPolling();
+  }catch(error){
+    importUploadBusy=false;
+    $('importStateText').textContent='无法开始导入';
+    $('importOutcome').textContent=friendlyImportError(error.message);
+  }
+}
+
+const _origSwitch = switchTab;
+switchTab = function(p){
+  _origSwitch(p);
+  if(p === 'data') loadDataPanel();
+}
+
+// ---------------- 数据页（数据源 / 清洗） ----------------
+async function loadDataPanel(){
+  const s = await refreshDataCenter();
+  const totalBytes = (s.sources||[]).reduce((a,b)=>a+(b.size||0),0);
+  $('dataCards').innerHTML = [
+    ['索引消息数', Number(s.count||0).toLocaleString('zh-CN'), 'green'],
+    ['数据源数量', (s.sources||[]).length, ''],
+    ['导出文件大小', fmtBytes(totalBytes), ''],
+    ['当前来源', s.source ? (s.source||'').split('|').length+' 个文件及历史' : s.count?'本机聊天索引':'尚未添加', ''],
+  ].map(([k,v,cls]) => `<div class="card"><div class="k">${k}</div><div class="v ${cls}">${v}</div></div>`).join('');
+  const list = $('dataSrcList');
+  $('reindexFiles').disabled=!(s.sources||[]).length;
+  if(!s.sources || !s.sources.length){
+    list.innerHTML = `<div style="color:var(--tx2);padding:12px;font-size:12px">${s.count?'当前记录已在本机索引中，无需保留原始导出文件。':'尚无记录。可以在上方粘贴微信聊天。'}</div>`;
+    return;
+  }
+  list.innerHTML = s.sources.map(x => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:8px;font-size:12px;flex-wrap:wrap">
+      <div style="flex:1;word-break:break-all">${esc(x.path)}</div>
+      <div style="color:var(--tx2);white-space:nowrap">${fmtBytes(x.size)} · ${x.lines?Number(x.lines).toLocaleString('zh-CN')+' 个非空行':'行数待导入核对'} · ${esc(x.mtime||'')}</div>
+    </div>`).join('');
+}
+async function refreshDataCenter(){
+  const s=await api('sources');
+  const summary=s.summary||{}, state=s.import||{};
+  const range=summary.oldest&&summary.newest?`${lengthDate(summary.oldest)} 至 ${lengthDate(summary.newest)}`:'尚无可确认的记录日期';
+  const last=summary.last_import?` · 最近成功导入 ${esc(summary.last_import.replace('T',' ').replace(/\+.*$/,''))}`:'';
+  $('dataCoverage').textContent=`当前索引 ${fmt(summary.count||s.count||0)} 条 · 覆盖 ${range}${last}${summary.unknown_timestamp?` · 旧数据中仍有 ${fmt(summary.unknown_timestamp)} 条时间未知`:''}`;
+  $('identityCoverage').textContent=state.indexing?'正在核对会话标识…':`按会话标识统计 ${Number(summary.identified||0).toLocaleString('zh-CN')} 条 · 仅有显示名 ${Number(summary.name_only||0).toLocaleString('zh-CN')} 条${summary.name_only?'。无法确定的同名记录单独保留。':''}`;
+  renderImportState(state);
+  if(!state.indexing&&!state.finished_at&&s.count)$('importStateText').textContent='索引已就绪';
+  return s;
+}
+function renderImportState(state){
+  if(importUploadBusy)return;
+  const estimated=Number(state.estimated)||0, processed=Number(state.processed)||0;
+  $('analyzeImported').hidden=state.indexing||!(Number(state.count)>0);
+  $('dataImportProgress').hidden=!state.indexing;
+  $('dataImportProgress').classList.toggle('indeterminate',state.indexing&&!estimated);
+  $('dataImportBar').style.width=state.indexing&&estimated?`${Math.min(99,processed/estimated*100)}%`:state.indexing?'12%':'0%';
+  if(state.indexing){
+    $('importStateText').textContent=estimated?`正在整理 ${Number(processed).toLocaleString('zh-CN')} / ${Number(estimated).toLocaleString('zh-CN')} 条记录`:'正在检查聊天记录，请稍等…';
+    $('importOutcome').textContent=`有效 ${fmt(state.valid||0)} · 新增 ${fmt(state.imported||0)} · 重复 ${fmt(state.duplicates||0)} · 无效 ${fmt(state.invalid||0)} · 缺时间 ${fmt(state.missing_timestamp||0)} · 缺发送方 ${fmt(state.missing_sender||0)}`;
+  }else if(state.error){
+    $('importStateText').textContent='导入未完成';
+    $('importOutcome').textContent=friendlyImportError(state.error);
+  }else if(state.finished_at){
+    $('importStateText').textContent=`导入完成 · 新增 ${fmt(state.imported||0)} 条，可以开始看统计了`;
+    const range=state.oldest&&state.newest?` · 本次覆盖 ${lengthDate(state.oldest)} 至 ${lengthDate(state.newest)}`:'';
+    $('importOutcome').textContent=`有效 ${fmt(state.valid||0)} · 重复 ${fmt(state.duplicates||0)} · 无效 ${fmt(state.invalid||0)} · 缺时间 ${fmt(state.missing_timestamp||0)} · 缺发送方 ${fmt(state.missing_sender||0)}${range}`;
+  }else{$('importStateText').textContent='尚未开始导入';$('importOutcome').textContent='';}
+}
+async function uploadJSONL(file){
+  const files=Array.from(file||[]);
+  if(!files.length)return;
+  if(files.some(item=>!/\.(json|jsonl)$/i.test(item.name))){
+    $('importStateText').textContent='这个文件不能用于导入';
+    $('importOutcome').textContent='请选择兼容的 JSON / JSONL 聊天记录文件。微信数据库、表格和图片不能直接导入，也可以在上方粘贴聊天文字。';
+    return;
+  }
+  importUploadBusy=true;
+  if(!$('p-data').classList.contains('active'))switchTab('data');
+  $('analyzeImported').hidden=true;
+  $('importOutcome').textContent='';
+  $('importStateText').textContent=`正在保存 ${files.length} 个文件…`;
+  const form=new FormData();for(const item of files)form.append('files',item,item.name);
+  try{
+    const response=await fetch('/api/import_upload',{method:'POST',body:form});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);
+    $('importOutcome').textContent=`已收到 ${fmt(result.files)} 份聊天记录（${fmtBytes(result.size)}），正在整理、合并并去重。`
+    importUploadBusy=false;
+    startImportPolling();
+  }catch(error){importUploadBusy=false;$('importStateText').textContent='无法开始导入';$('importOutcome').textContent=friendlyImportError(error.message);}
+}
+function friendlyImportError(message){
+  const error=String(message||'');
+  if(error.includes('没有可用记录')||error.includes('有效时间')||error.includes('发送方')){
+    return '这份文件里的消息缺少可确认的时间或发送者，暂时无法准确统计。请重新导出，并选择包含完整聊天记录的格式；你原来的统计没有改变。';
+  }
+  if(error.includes('数据源在导入期间发生变化')){
+    return '文件还在被其他程序写入，暂时无法导入。请等文件保存完成后再试；你原来的统计没有改变。';
+  }
+  if(error.includes('不存在')||error.includes('为空')||error.includes('无法读取')){
+    return '找不到这份文件，或文件没有完整保存。请重新选择桌面或“下载”文件夹中的导出文件；你原来的统计没有改变。';
+  }
+  if(error.includes('正在运行')){
+    return '另一份导入还没有完成，请等当前导入结束后再试。';
+  }
+  return '这份文件没有被识别为兼容的聊天记录。微信数据库、表格不能直接导入；备份请从“备份与恢复”恢复。你原来的统计没有改变，也可以直接在上方粘贴微信聊天。';
+}
+async function analyzeImported(){
+  if(!chats.length)await loadChats();
+  if(!chats.length)return;
+  switchTab('overview');
+}
+const importDropZone=$('importDropZone');
+for(const eventName of ['dragenter','dragover']){
+  importDropZone.addEventListener(eventName,event=>{
+    event.preventDefault();event.stopPropagation();
+    importDropZone.classList.add('dragover');
+    if(event.dataTransfer)event.dataTransfer.dropEffect='copy';
+  });
+}
+for(const eventName of ['dragleave','drop']){
+  importDropZone.addEventListener(eventName,event=>{
+    event.preventDefault();event.stopPropagation();
+    importDropZone.classList.remove('dragover');
+    if(eventName==='drop'&&event.dataTransfer?.files.length)uploadJSONL(event.dataTransfer.files);
+  });
+}
+function startImportPolling(){
+  if(importPollTimer)clearInterval(importPollTimer);
+  importPollTimer=setInterval(async()=>{
+    try{
+      const status=await api('status');
+      renderImportState(status.import||{});
+      if(!status.indexing&&status.import?.finished_at){
+        clearInterval(importPollTimer);importPollTimer=null;
+        await refreshAfterDataChange(status.count);
+      }
+    }catch(error){$('importOutcome').textContent=`读取导入状态失败：${error.message}`;}
+  },1000);
+}
+async function reindexAll(){
+  if(!confirm('将全部已导入的聊天记录与现有记录合并、去重。已有记录会保留，期间统计查询需等待。继续？'))return;
+  try{await api('reindex',null,'POST');startImportPolling();}
+  catch(error){alert('无法开始合并：'+error.message);}
+}
+
+async function refreshAfterDataChange(count,targetChat=''){
+  ++loadSeq;++annualReportSeq;++lengthSeq;++callStatsSeq;++vocabularySeq;++recordAnalysisSeq;
+  recordFiltersReady=null;hist={};recordLastQuery='';annualReportData=null;annualActions(false);
+  $('annualReportContent').hidden=true;
+  Object.values(charts).forEach(chart=>chart.clear());
+  $('metaInfo').textContent=`索引: ${fmt(count)} 条`;
+  if(targetChat){curChat=targetChat;$('showAllChats').checked=true;$('chatSearch').value='';}
+  if(count>0&&count<30)$('showAllChats').checked=true;
+  await loadChats();
+  if($('p-records').classList.contains('active'))await doSearch();
+  if($('p-data').classList.contains('active'))await loadDataPanel();
+}
+function setBackupBusy(busy,text){
+  $('backupDownload').disabled=$('backupRestore').disabled=busy;
+  $('backupStatus').textContent=text;
+  $('backupCenter').setAttribute('aria-busy',String(busy));
+}
+async function downloadBackup(){
+  setBackupBusy(true,'正在生成完整备份，请保持页面打开…');
+  try{
+    const response=await fetch('/api/backup',{method:'POST'});
+    if(!response.ok){const result=await response.json();throw new Error(result.error||`HTTP ${response.status}`);}
+    const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
+    const filename=response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]||'wechat-stats.wechatstats';
+    link.href=url;link.download=filename;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    setBackupBusy(false,`备份已生成（${fmtBytes(blob.size)}），请保管好下载的 .wechatstats 文件，其中含有私人聊天原文。`);
+  }catch(error){setBackupBusy(false,'备份失败：'+error.message);}
+}
+async function restoreBackup(file){
+  if(!file)return;
+  if(!file.name.toLowerCase().endsWith('.wechatstats')){setBackupBusy(false,'请选择本工具生成的 .wechatstats 备份。');return;}
+  setBackupBusy(true,'正在读取当前索引…');
+  try{
+    const meta=await api('meta'),count=Number(meta.db_count)||0;
+    if(!confirm(`恢复“${file.name}”将替换当前 ${count.toLocaleString('zh-CN')} 条记录。${count?'当前索引会先自动保留一份本地备份。':''}继续恢复？`)){setBackupBusy(false,'已取消恢复，当前记录未改变。');return;}
+    setBackupBusy(true,'正在上传、校验并恢复备份，请保持页面打开…');
+    const form=new FormData();form.append('file',file);form.append('expected_count',String(count));
+    const response=await fetch('/api/restore',{method:'POST',body:form});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);
+    invalidatePaste();
+    clearScreenContent();
+    await refreshAfterDataChange(result.count);
+    setBackupBusy(false,`已恢复 ${Number(result.count).toLocaleString('zh-CN')} 条记录。${result.safety_backup?'恢复前备份保存在 '+result.safety_backup+'。':''}`);
+  }catch(error){setBackupBusy(false,'恢复未完成：'+error.message+'。可刷新数据状态核对当前记录。');}
+}
+
+// ---------------- 工具 ----------------
+function formatReplyAverage(timing, direction){
+  if(!timing) return '暂无样本';
+  const prefix = direction ? direction+'_' : '';
+  const samples = timing[prefix+'samples'];
+  const seconds = timing[prefix+'average_seconds'];
+  if(!samples || seconds === null || !Number.isFinite(seconds)) return '暂无样本';
+  const duration = seconds < 1 ? (seconds === 0 ? '同秒' : '不足 1 秒') :
+    seconds < 60 ? seconds.toFixed(0)+' 秒' : (seconds/60).toFixed(1)+' 分钟';
+  const gapMinutes = (timing.session_gap_seconds || 1800) / 60;
+  return `<span title="双方轮流发言，从上一方最后一条消息计时；间隔达到 ${gapMinutes} 分钟不计。群聊仅表示我与其他成员的切换。样本 ${fmt(samples)} 次">${duration}</span>`;
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtBytes(value){
+  let n=Number(value)||0,i=0;
+  const units=['B','KiB','MiB','GiB','TiB'];
+  while(n>=1024&&i<units.length-1){n/=1024;i++;}
+  return `${n.toLocaleString('zh-CN',{maximumFractionDigits:i?2:0})} ${units[i]}`;
+}
+function fmt(n){
+  n=Number(n)||0;
+  if(n>=100000){
+    const decimals=Math.max(0,8-String(Math.trunc(n)).length);
+    const unit=10**(3-decimals);
+    return `${(Math.trunc(n/unit)/10**decimals).toFixed(decimals)}k`;
+  }
+  return Math.trunc(n).toLocaleString('zh-CN');
+}
+function themedOption(value){
+  const palette=CHART_PALETTES[document.body.dataset.theme]||CHART_PALETTES.sky;
+  const colors={
+    '#8fa1c0':palette.muted,'#a7aeae':palette.muted,'#e6ecf7':palette.text,
+    '#2c3850':palette.line,'#232e44':palette.grid,'#4f8cff':palette.primary,
+    '#5a9bff':palette.primary,'#6ab0ff':palette.primary,'#7c5cff':palette.secondary,
+    '#9b7cff':palette.secondary,'#3ddc84':palette.green,'#ffb454':palette.warm,
+    '#ff5c5c':palette.danger,'#cbd5e1':palette.text,'#1a2233':palette.border,
+    'rgba(79,140,255,.15)':`rgba(${palette.primaryRgb},.15)`
+  };
+  if(typeof value==='string')return colors[value.toLowerCase()]||value;
+  if(Array.isArray(value))return value.map(themedOption);
+  if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,themedOption(item)]));
+  return value;
+}
+function set(id, opt){
+  if(!charts[id]) charts[id] = echarts.init($(id));
+  charts[id].setOption(themedOption(opt), true);
+}
+window.addEventListener('resize', ()=>{ Object.values(charts).forEach(c=>c.resize()); });
+
+initScreen();
+lucide.createIcons();
+init().catch(error=>{$('sysInfo').textContent='启动失败，请确认程序仍在运行';$('pasteStatus').textContent=error.message;loading(false);});
+</script>
+</body>
+</html>

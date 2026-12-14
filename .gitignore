@@ -1,0 +1,17 @@
+# Local/private data
+data/
+**/data/
+**/chats.db*
+**/*.jsonl
+**/*.wechatstats
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/*.exe
+**/*.zip
+**/*.bak
+**/runtime/
+**/venv/
+**/验收/
+_待清理缓存-20261215/
+[archive-folder]/

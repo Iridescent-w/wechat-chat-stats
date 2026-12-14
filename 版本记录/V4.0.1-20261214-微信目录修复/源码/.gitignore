@@ -1,0 +1,21 @@
+# Local data and private exports
+data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.jsonl
+*.wechatstats
+
+# Local builds and portable bundles
+runtime/
+微信聊天统计.exe
+*.zip
+*.7z
+*.rar
+
+# Backups and editor/system files
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db
