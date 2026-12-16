@@ -1,8 +1,8 @@
 {
   "date": "2026-12-16",
   "version": "4.0.5",
-  "release_zip_sha256": "1183a339f32d96d291eea92a4232559e3230c9e3dfde0bcf4d131e8a9c5fc0ac",
-  "release_zip_bytes": 66868387,
+  "release_zip_sha256": "2ce1915c5ae2723b614d0955b09444b577583582719d81c65f0fa1a0d5d32595",
+  "release_zip_bytes": 66868409,
   "checks": {
     "go_test": "passed",
     "go_vet": "passed",

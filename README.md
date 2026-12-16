@@ -23,7 +23,7 @@
 
 推荐从 [Releases](https://github.com/Iridescent-w/wechat-chat-stats/releases) 下载最新 Windows 便携版。
 
-1. 在 [V4.0.5 发布页](https://github.com/Iridescent-w/wechat-chat-stats/releases/tag/v4.0.5) 下载 `微信聊天统计-v4.0.5-启动弹窗修复-win64.zip`。
+1. 在 [V4.0.5 发布页](https://github.com/Iridescent-w/wechat-chat-stats/releases/tag/v4.0.5) 下载 `wechat-chat-stats-v4.0.5-startup-fix-win64.zip`。
 2. 解压到普通、可写的文件夹。
 3. 双击 `微信聊天统计.exe`。
 4. 登录电脑微信，打开网页中的“数据”页。
