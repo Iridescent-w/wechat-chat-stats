@@ -12,10 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"regexp"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -25,12 +22,11 @@ import (
 // ---------------- 全局 ----------------
 
 var (
-	version    = "4.0.0"
-	dbPath     string // SQLite 索引路径
-	dataDir    string // 数据目录
-	port       = "7860"
-	GDB        *DB
-	browserPID = 0
+	version = "4.0.5"
+	dbPath  string // SQLite 索引路径
+	dataDir string // 数据目录
+	port    = "7860"
+	GDB     *DB
 )
 
 func init() {
@@ -134,43 +130,45 @@ func main() {
 	}
 }
 
-// ---------------- 浏览器管理 ----------------
-
-// openBrowserAndWatch 打开默认浏览器；检测到浏览器新进程退出后调用 onExit
-func openBrowserAndWatch(url string, onExit func()) {
-	// 启动前快照浏览器进程
-	before := browserProcesses()
-	launchBrowser(url)
+func openBrowserAndWatch(rawURL string, onExit func()) {
+	before, err := browserProcesses()
+	if err != nil {
+		log.Printf("读取浏览器进程失败，网页关闭后服务不会自动停止：%v", err)
+		before = nil
+	}
+	if err := launchBrowser(rawURL); err != nil {
+		log.Printf("无法自动打开浏览器，请手动访问 %s：%v", rawURL, err)
+		return
+	}
 	time.Sleep(3 * time.Second)
-	after := browserProcesses()
-	newPIDs := []int{}
-	for _, p := range after {
-		if !contains(before, p) {
-			newPIDs = append(newPIDs, p)
+	after, err := browserProcesses()
+	if err != nil {
+		log.Printf("读取浏览器进程失败，网页关闭后服务不会自动停止：%v", err)
+		return
+	}
+
+	watched := make([]int, 0, len(after))
+	for _, pid := range after {
+		if !contains(before, pid) {
+			watched = append(watched, pid)
 		}
 	}
-	if len(newPIDs) == 0 {
-		// 复用已有浏览器进程（无新进程），无法精确跟踪：轮询该浏览器是否整体退出
-		for {
-			cur := browserProcesses()
-			alive := 0
-			for _, p := range cur {
-				if contains(before, p) {
-					alive++
-				}
-			}
-			if alive == 0 {
-				onExit()
-				return
-			}
-			time.Sleep(5 * time.Second)
-		}
+	if len(watched) == 0 {
+		watched = before
 	}
-	// 跟踪新打开的浏览器进程
+	if len(watched) == 0 {
+		return
+	}
+
 	for {
+		current, err := browserProcesses()
+		if err != nil {
+			time.Sleep(5 * time.Second)
+			continue
+		}
 		alive := false
-		for _, pid := range newPIDs {
-			if processAlive(pid) {
+		for _, pid := range watched {
+			if contains(current, pid) {
 				alive = true
 				break
 			}
@@ -183,57 +181,9 @@ func openBrowserAndWatch(url string, onExit func()) {
 	}
 }
 
-func launchBrowser(url string) {
-	var cmd *exec.Cmd
-	if runtime.GOOS == "windows" {
-		cmd = exec.Command("cmd", "/c", "start", "", url)
-	} else {
-		cmd = exec.Command("xdg-open", url)
-	}
-	_ = cmd.Start()
-}
-
-var procRe = regexp.MustCompile(`\s+(\d+)\s+chrome\.exe|\s+(\d+)\s+msedge\.exe|\s+(\d+)\s+firefox\.exe|\s+(\d+)\s+360se\.exe|\s+(\d+)\s+QQBrowser\.exe|\s+(\d+)\s+opera\.exe|\s+(\d+)\s+brave\.exe`)
-
-// browserProcesses 返回当前常见浏览器进程 PID
-func browserProcesses() []int {
-	out, err := exec.Command("tasklist", "/FI", "IMAGENAME eq chrome.exe").Output()
-	ids := []int{}
-	if err == nil {
-		ids = append(ids, parsePIDs(string(out))...)
-	}
-	for _, name := range []string{"msedge.exe", "firefox.exe", "360se.exe", "QQBrowser.exe", "opera.exe", "brave.exe", "iexplore.exe"} {
-		if o, err := exec.Command("tasklist", "/FI", "IMAGENAME eq "+name).Output(); err == nil {
-			ids = append(ids, parsePIDs(string(o))...)
-		}
-	}
-	return ids
-}
-
-func parsePIDs(out string) []int {
-	ids := []int{}
-	for _, line := range strings.Split(out, "\n") {
-		fields := strings.Fields(line)
-		if len(fields) >= 2 {
-			if pid, err := strconv.Atoi(fields[1]); err == nil {
-				ids = append(ids, pid)
-			}
-		}
-	}
-	return ids
-}
-
-func processAlive(pid int) bool {
-	out, err := exec.Command("tasklist", "/FI", fmt.Sprintf("PID eq %d", pid)).Output()
-	if err != nil {
-		return false
-	}
-	return strings.Contains(string(out), strconv.Itoa(pid))
-}
-
-func contains(s []int, v int) bool {
-	for _, x := range s {
-		if x == v {
+func contains(values []int, value int) bool {
+	for _, current := range values {
+		if current == value {
 			return true
 		}
 	}

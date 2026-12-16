@@ -1,0 +1,31 @@
+{
+  "version": "4.0.4",
+  "date": "2026-12-16",
+  "package": "微信聊天统计-v4.0.4-密集词云-win64.zip",
+  "package_bytes": 62319712,
+  "package_entries": 2926,
+  "sha256": "6f77144695c6170fba8dd67c822a4806929a939f05e9cfdfc8665aac84fbf384",
+  "exe_sha256": "109ceccd56bd48149af5a07d8b039d28f6ecafccc2c41721392a6d5264e909fd",
+  "tests": {
+    "go_test": "passed: go test .",
+    "go_vet": "passed: go vet .",
+    "embedded_javascript": "passed: loaded from embedded application in Chrome",
+    "browser_synthetic_cloud": "passed: 7 desktop/mobile, light/dark, and vocabulary-mode combinations; 40 terms per cloud; no overlaps or clipping; deterministic relayout; empty state",
+    "browser_page_errors": "none",
+    "isolated_application": "passed: version 4.0.4, root HTTP 200, empty isolated index",
+    "python_runtime_imports": "passed: wechatauto, cryptography, winsdk, zstandard",
+    "release_archive_contents": "passed: includes runtime/python.exe and scripts/decrypt_wechat.py",
+    "personal_chat_data_scan": "passed: no chat database, JSONL, or backup in package"
+  },
+  "real_chat_data_test": "not attempted",
+  "second_computer_test": "not performed",
+  "screenshots": [
+    "1440-sky-words.png",
+    "1440-graphite-words.png",
+    "1280-mint-phrases.png",
+    "1920-smoke-characters.png",
+    "1024-sky-replies.png",
+    "390-graphite-words.png",
+    "390-sky-phrases.png"
+  ]
+}

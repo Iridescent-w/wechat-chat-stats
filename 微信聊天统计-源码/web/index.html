@@ -83,7 +83,7 @@ body{--page-overlay:color-mix(in srgb,var(--bg) 28%,transparent);background-colo
 .calendar-year{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .day-month{min-width:0}
 .day-month h4{font-size:12px;font-weight:600;color:var(--tx);margin-bottom:3px}
-.month-summary{font-size:10px;color:var(--tx2);line-height:1.5;min-height:30px;margin-bottom:5px;overflow-wrap:anywhere}
+.month-summary{font-size:10px;color:var(--tx2);line-height:1.45;min-height:44px;margin-bottom:5px;overflow-wrap:anywhere;white-space:pre-line}
 .day-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .day-weekday{height:14px;text-align:center;color:var(--tx2);font-size:9px}
 .day-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;aspect-ratio:1;min-width:0;padding:0;border:1px solid transparent;border-radius:3px;background:var(--card2);color:var(--tx2);font:9px/1 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;cursor:default;overflow:hidden}
@@ -171,6 +171,11 @@ mark{background:rgba(255,180,84,.25);color:var(--warn);border-radius:2px;padding
 .vocab-grid section{min-width:0}
 .vocab-grid h3{font-size:14px;font-weight:500;margin-bottom:12px}
 .vocab-chart{height:580px;width:100%}
+.vocab-cloud-wrap{height:320px;margin:0 0 8px;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:5px;background:color-mix(in srgb,var(--card) 72%,transparent)}
+.vocab-cloud{position:relative;width:100%;height:100%;overflow:hidden}
+.vocab-cloud-word{position:absolute;display:block;font-weight:700;line-height:1;white-space:nowrap;cursor:default;transform:translate(-50%,-50%) rotate(var(--vocab-rotation,0deg));transform-origin:center;transition:filter .16s ease;user-select:none}
+.vocab-cloud-word:hover{z-index:2;filter:brightness(1.18)}
+.vocab-cloud-empty{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;color:var(--tx2);font-size:12px}
 .main{min-width:0}
 .length-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--tx2)}
 .length-tools label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -186,6 +191,7 @@ mark{background:rgba(255,180,84,.25);color:var(--warn);border-radius:2px;padding
 .length-table button{background:none;border:0;color:var(--acc);font:inherit;cursor:pointer;text-align:left;max-width:220px;white-space:normal;overflow-wrap:anywhere}
 .length-chart{height:330px;width:100%}
 #lengthStatus,#lengthComparisonStatus{font-size:12px;color:var(--tx2);margin:12px 0;overflow-wrap:anywhere}
+#lengthCalendarStatus{font-size:12px;color:var(--tx2);margin:0 0 10px;overflow-wrap:anywhere}
 #p-length details{font-size:12px;line-height:1.8;color:var(--tx2);margin-top:16px}
 .call-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 14px;color:var(--tx2);font-size:13px}
 .call-toolbar label{display:flex;align-items:center;gap:7px}
@@ -436,9 +442,9 @@ mark{background:rgba(255,180,84,.25);color:var(--warn);border-radius:2px;padding
         </div>
         <div id="vocabError" role="status"></div>
         <div class="vocab-grid">
-          <section><h3>我</h3><div class="vocab-chart" id="vSelf"></div></section>
-          <section><h3>对方 / 群成员</h3><div class="vocab-chart" id="vOther"></div></section>
-          <section><h3>双方合计</h3><div class="vocab-chart" id="vAll"></div></section>
+          <section><h3>我</h3><div class="vocab-cloud-wrap"><div class="vocab-cloud" id="vSelfCloud"></div></div><div class="vocab-chart" id="vSelf"></div></section>
+          <section><h3>对方 / 群成员</h3><div class="vocab-cloud-wrap"><div class="vocab-cloud" id="vOtherCloud"></div></div><div class="vocab-chart" id="vOther"></div></section>
+          <section><h3>双方合计</h3><div class="vocab-cloud-wrap"><div class="vocab-cloud" id="vAllCloud"></div></div><div class="vocab-chart" id="vAll"></div></section>
         </div>
       </div>
       <div class="page" id="p-length">
@@ -451,6 +457,16 @@ mark{background:rgba(255,180,84,.25);color:var(--warn);border-radius:2px;padding
         <section class="length-section"><h3>当前会话 · 文本篇幅</h3><div class="length-scroll"><table class="length-table"><thead><tr><th>指标</th><th>我</th><th>对方 / 其他成员</th></tr></thead><tbody id="lengthSummary"></tbody></table></div></section>
         <section class="length-section"><h3>单条文本长度分布</h3><div class="length-chart" id="lDistribution"></div></section>
         <section class="length-section"><h3>月度文本字符数</h3><div class="length-chart" id="lMonths"></div></section>
+        <section class="length-section">
+          <div class="calendar-toolbar">
+            <h3 style="margin:0">每日文本字符数</h3>
+            <div class="range-tools"><label>年份 <select id="lengthCalendarYear" onchange="redrawLengthCalendar()"></select></label>
+              <div class="calendar-legend"><span>少</span><i class="calendar-swatch" data-level="1"></i><i class="calendar-swatch" data-level="2"></i><i class="calendar-swatch" data-level="3"></i><i class="calendar-swatch" data-level="4"></i><i class="calendar-swatch" data-level="5"></i><span>多</span></div>
+            </div>
+          </div>
+          <div id="lengthCalendarStatus" role="status" aria-live="polite"></div>
+          <div class="calendar-year" id="lengthCalendarGrid"></div>
+        </section>
         <section class="length-section"><h3>会话对比 · 仅我发送的文本</h3>
           <div class="length-tools"><label>搜索 <input id="lengthSearch" type="search" placeholder="会话名称" oninput="drawLengthComparison()"></label>
             <label>排序 <select id="lengthSort" onchange="drawLengthComparison()"><option value="characters">总字符数 ↓</option><option value="messages">文本条数 ↓</option><option value="median">单条中位数 ↓</option><option value="turn_median">每轮中位数 ↓</option><option value="long_rate">长文本占比 ↓</option></select></label>
@@ -722,6 +738,8 @@ let vocabularyMode = 'words';
 let vocabularySeq = 0;
 let replyGapMinutes = 30;
 let lengthSeq = 0, lengthComparison = [];
+let lengthDailyData = [];
+let lengthCalendarRange = {first:'',last:''};
 let recordPage=1,recordBusy=false,recordPending=false,recordLastQuery='',recordAnalysisSeq=0;
 let importPollTimer=null;
 let wechatSyncPollTimer=null;
@@ -985,6 +1003,7 @@ async function loadChats(){
     document.querySelectorAll('.cards').forEach(el=>{if(el.id!=='dataCards')el.replaceChildren();});
     Object.values(charts).forEach(chart=>chart.clear());
     $('calendarYearGrid').replaceChildren();$('calendarYear').replaceChildren();
+    $('lengthCalendarGrid').replaceChildren();$('lengthCalendarYear').replaceChildren();lengthDailyData=[];lengthCalendarRange={first:'',last:''};
     $('calendarStatus').textContent='暂无记录';$('annualYear').replaceChildren();
     $('annualStatus').textContent='请先导入聊天记录';setRecordEmpty('暂无聊天记录');
     for(const id of ['lengthComparison','lengthSummary','callRecent','callNearby','callStatus','lengthStatus','lengthComparisonStatus','monthRangeNote','vocabCoverage'])$(id).replaceChildren();
@@ -1235,6 +1254,10 @@ function lengthDate(ts){if(!ts)return '—';const d=new Date(ts*1000);return `${
 function refreshLength(){renderLength();}
 async function renderLength(){
   const seq=++lengthSeq, threshold=Number($('lengthThreshold').value);
+  lengthDailyData=[];
+  lengthCalendarRange={first:'',last:''};
+  $('lengthCalendarGrid').replaceChildren();
+  $('lengthCalendarStatus').textContent='暂无逐日文本字符记录';
   $('lengthSummary').innerHTML='';$('lengthComparison').innerHTML='';lengthComparison=[];
   for(const id of ['lDistribution','lMonths']) if(charts[id]) charts[id].clear();
   $('lengthComparisonStatus').textContent='';
@@ -1250,7 +1273,10 @@ async function renderLength(){
     if(detail?.error || comparison.error)throw new Error(detail?.error || comparison.error);
     lengthComparison=(comparison.items||[]).map(row=>({...row,chat:chatLabel(row.chat_id,row.chat)}));
     drawLengthComparison();
-    if(!detail){$('lengthStatus').textContent='请选择会话查看双方篇幅';return;}
+    if(!detail){$('lengthCalendarYear').replaceChildren();$('lengthStatus').textContent='请选择会话查看双方篇幅';return;}
+    lengthDailyData=detail.daily||[];
+    lengthCalendarRange={first:from||(lengthDailyData[0]?.date||''),last:to||(lengthDailyData.at(-1)?.date||'')};
+    redrawLengthCalendar();
     const s=detail.self,o=detail.other;
     $('lengthStatus').textContent=`${currentChatName()} · ${from||'最早记录'} 至 ${to||'最新记录'} · 非空文本 ${lengthNumber(s.messages+o.messages)} 条`;
     const rows=[['文本条数','messages'],['总字符数','characters'],['每条平均字符数','mean'],['每条字符数中位数','median'],['含文本的发言轮数','turns'],['每轮平均字符数','turn_mean'],['每轮字符数中位数','turn_median'],[`长文本条数（>${threshold}字符）`,'long_messages']];
@@ -1270,6 +1296,98 @@ function drawLengthComparison(){
   const body=$('lengthComparison');body.innerHTML='';
   for(const r of rows){const tr=document.createElement('tr'),s=r.self;tr.innerHTML=`<td><button type="button">${esc(r.chat)}</button></td><td>${lengthNumber(s.messages)}</td><td>${lengthNumber(s.characters)}</td><td>${lengthNumber(s.median)}</td><td>${lengthNumber(s.turn_median)}</td><td>${lengthPercent(s)}</td><td>${lengthDate(r.first)} 至 ${lengthDate(r.last)}</td>`;tr.querySelector('button').onclick=()=>{selectChat(r.chat_id);$('lengthStatus').scrollIntoView({block:'start'});};body.appendChild(tr);}
   if(!rows.length)body.innerHTML='<tr><td colspan="7">暂无符合条件的文本记录</td></tr>';
+}
+
+function calendarDateDays(year,month,first='',last=''){
+  const monthStart=`${year}-${String(month+1).padStart(2,'0')}-01`;
+  const monthEnd=`${year}-${String(month+1).padStart(2,'0')}-${String(new Date(year,month+1,0).getDate()).padStart(2,'0')}`;
+  const start=first&&first>monthStart?first:monthStart;
+  const end=last&&last<monthEnd?last:monthEnd;
+  if(start>end)return 0;
+  const [ay,am,ad]=start.split('-').map(Number),[by,bm,bd]=end.split('-').map(Number);
+  return Math.floor((Date.UTC(by,bm-1,bd)-Date.UTC(ay,am-1,ad))/86400000)+1;
+}
+function calendarAverage(total,days){
+  return days?Number(total/days).toLocaleString('zh-CN',{maximumFractionDigits:1}):'—';
+}
+function redrawLengthCalendar(){
+  const r=lengthCalendarRange;
+  renderLengthCalendar(lengthDailyData,r.first,r.last);
+}
+function calendarLevel(value,sorted){
+  if(!value||!sorted.length)return '';
+  const rank=sorted.findIndex(n=>n>=value);
+  return String(Math.min(5,Math.floor(Math.max(rank,0)/sorted.length*5)+1));
+}
+function renderLengthCalendar(data,first='',last=''){
+  const years=[...new Set((data||[]).map(d=>Number(String(d.date).slice(0,4))).filter(Number.isFinite))].sort((a,b)=>a-b);
+  const select=$('lengthCalendarYear'),previous=Number(select.value);
+  select.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join('');
+  const root=$('lengthCalendarGrid');
+  root.replaceChildren();
+  if(!years.length){
+    select.replaceChildren();
+    $('lengthCalendarStatus').textContent='当前会话在所选日期范围内没有文本字符记录';
+    return;
+  }
+  const year=years.includes(previous)?previous:years[years.length-1];
+  select.value=year;
+  const byDate=new Map(data.filter(d=>Number(String(d.date).slice(0,4))===year).map(d=>[d.date,d]));
+  const totals=[...byDate.values()].map(d=>(Number(d.self)||0)+(Number(d.other)||0)).filter(n=>n>0).sort((a,b)=>a-b);
+  const weekdays=['一','二','三','四','五','六','日'];
+  for(let month=0;month<12;month++){
+    const section=document.createElement('section');
+    section.className='day-month';
+    const heading=document.createElement('h4');
+    heading.textContent=`${month+1}月`;
+    section.appendChild(heading);
+    const daysInScope=calendarDateDays(year,month,first,last);
+    const monthPoints=[...byDate.entries()].filter(([date])=>Number(date.slice(5,7))===month+1).map(([,point])=>point);
+    const selfTotal=monthPoints.reduce((sum,p)=>sum+(Number(p.self)||0),0);
+    const otherTotal=monthPoints.reduce((sum,p)=>sum+(Number(p.other)||0),0);
+    const total=selfTotal+otherTotal;
+    const summary=document.createElement('div');
+    summary.className='month-summary';
+    if(daysInScope){
+      summary.textContent=`我 ${fmt(selfTotal)} 字符（${total?(selfTotal/total*100).toFixed(1):'0.0'}%） · 对方 ${fmt(otherTotal)} 字符（${total?(otherTotal/total*100).toFixed(1):'0.0'}%）\n日均/自然日：我 ${calendarAverage(selfTotal,daysInScope)} · 对方 ${calendarAverage(otherTotal,daysInScope)} · 合计 ${calendarAverage(total,daysInScope)}`;
+    }else{
+      summary.textContent='当前日期范围外';
+    }
+    section.appendChild(summary);
+    const grid=document.createElement('div');
+    grid.className='day-grid';
+    for(const day of weekdays){
+      const label=document.createElement('span');
+      label.className='day-weekday';
+      label.textContent=day;
+      grid.appendChild(label);
+    }
+    const offset=(new Date(year,month,1).getDay()+6)%7;
+    for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.className='day-cell empty';grid.appendChild(blank);}
+    const days=new Date(year,month+1,0).getDate();
+    for(let day=1;day<=days;day++){
+      const date=`${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+      const point=byDate.get(date),self=Number(point?.self)||0,other=Number(point?.other)||0,total=self+other;
+      const cell=document.createElement('button');
+      cell.type='button';
+      cell.className='day-cell';
+      cell.setAttribute('aria-label',`${date}，文本字符共${fmt(total)}，我${fmt(self)}，对方${fmt(other)}`);
+      const selfPct=total?self/total*100:0,otherPct=total?other/total*100:0;
+      cell.dataset.tip=`${date}\n文本字符：${fmt(total)} 个\n我：${fmt(self)} 个（${selfPct.toFixed(1)}%）\n对方 / 其他成员：${fmt(other)} 个（${otherPct.toFixed(1)}%）`;
+      const level=calendarLevel(total,totals);
+      if(level)cell.dataset.level=level;
+      cell.innerHTML=`<span>${day}</span><span class="day-count">${total?calendarCompact(total):''}</span>`;
+      cell.addEventListener('mouseenter',event=>showCalendarTooltip(event,cell));
+      cell.addEventListener('mousemove',moveCalendarTooltip);
+      cell.addEventListener('mouseleave',hideCalendarTooltip);
+      cell.addEventListener('focus',event=>showCalendarTooltip(event,cell));
+      cell.addEventListener('blur',hideCalendarTooltip);
+      grid.appendChild(cell);
+    }
+    section.appendChild(grid);
+    root.appendChild(section);
+  }
+  $('lengthCalendarStatus').textContent=`${year}年 · ${fmt(byDate.size)} 个有文本日期 · ${fmt(totals.reduce((sum,n)=>sum+n,0))} 个字符 · 月均按实际覆盖自然日计算`;
 }
 
 // ---------------- 数据加载 ----------------
@@ -1390,6 +1508,7 @@ function renderCalendar(st){
   select.value=year;
   const byDate=new Map(data.filter(d=>Number(d.date.slice(0,4))===year).map(d=>[d.date,d]));
   const counts=[...byDate.values()].map(d=>d.count).filter(n=>n>0).sort((a,b)=>a-b);
+  const first=data[0]?.date||'',last=data[data.length-1]?.date||'';
   const weekdays=['一','二','三','四','五','六','日'];
   const root=$('calendarYearGrid');
   root.innerHTML='';
@@ -1403,9 +1522,12 @@ function renderCalendar(st){
     const selfTotal=monthPoints.reduce((sum,point)=>sum+point.self,0);
     const otherTotal=monthPoints.reduce((sum,point)=>sum+point.other,0);
     const monthTotal=selfTotal+otherTotal;
+    const daysInScope=calendarDateDays(year,month,first,last);
     const summary=document.createElement('div');
     summary.className='month-summary';
-    summary.textContent=monthTotal?`我 ${fmt(selfTotal)}（${(selfTotal/monthTotal*100).toFixed(1)}%） · 对方 ${fmt(otherTotal)}（${(otherTotal/monthTotal*100).toFixed(1)}%）`:'暂无消息';
+    summary.textContent=daysInScope
+      ?`我 ${fmt(selfTotal)}（${monthTotal?(selfTotal/monthTotal*100).toFixed(1):'0.0'}%） · 对方 ${fmt(otherTotal)}（${monthTotal?(otherTotal/monthTotal*100).toFixed(1):'0.0'}%）\n日均 ${calendarAverage(monthTotal,daysInScope)} 条/日`
+      :'当前记录范围外';
     section.appendChild(summary);
     const grid=document.createElement('div');
     grid.className='day-grid';
@@ -1432,10 +1554,8 @@ function renderCalendar(st){
       const self=point?.self||0,other=point?.other||0;
       const selfPct=count?self/count*100:0,otherPct=count?other/count*100:0;
       cell.dataset.tip=`${date}\n消息：${fmt(count)} 条\n我：${fmt(self)} 条（${selfPct.toFixed(1)}%）\n对方 / 其他成员：${fmt(other)} 条（${otherPct.toFixed(1)}%）`;
-      if(count){
-        const rank=counts.findIndex(n=>n>=count);
-        cell.dataset.level=String(Math.min(5,Math.floor(Math.max(rank,0)/counts.length*5)+1));
-      }
+      const level=calendarLevel(count,counts);
+      if(level)cell.dataset.level=level;
       cell.innerHTML=`<span>${day}</span><span class="day-count">${count?calendarCompact(count):''}</span>`;
       cell.addEventListener('mouseenter',event=>showCalendarTooltip(event,cell));
       cell.addEventListener('mousemove',event=>moveCalendarTooltip(event));
@@ -1448,9 +1568,9 @@ function renderCalendar(st){
     root.appendChild(section);
   }
   const total=counts.reduce((sum,n)=>sum+n,0);
-  $('calendarStatus').textContent=`${year}年 · ${fmt(byDate.size)} 个有记录日期 · ${fmt(total)} 条消息`;
+  $('calendarStatus').textContent=`${year}年 · ${fmt(byDate.size)} 个有记录日期 · ${fmt(total)} 条消息 · 月均按实际覆盖自然日计算`;
 }
-function calendarCompact(n){return fmt(n);}
+function calendarCompact(n){n=Number(n)||0;return n>=10000?`${Number((n/1000).toFixed(1))}k`:fmt(n);}
 function showCalendarTooltip(event,cell){
   if(!cell.dataset.tip){hideCalendarTooltip();return;}
   const tip=$('calendarTooltip');
@@ -1546,7 +1666,7 @@ async function renderVocabulary(){
   const global = $('vocabScope').value === 'database';
   $('vocabError').textContent = '';
   $('vocabCoverage').textContent = '统计中…';
-  ['vSelf','vOther','vAll'].forEach(id => {
+  ['vSelf','vOther','vAll','vSelfCloud','vOtherCloud','vAllCloud'].forEach(id => {
     if(charts[id]) charts[id].clear();
   });
   try {
@@ -1570,6 +1690,9 @@ async function renderVocabulary(){
     vocabularyChart('vSelf', metric.self || [], '#4f8cff');
     vocabularyChart('vOther', metric.other || [], '#3ddc84');
     vocabularyChart('vAll', metric.all || [], '#ffb454');
+    vocabularyCloud('vSelfCloud', metric.self || []);
+    vocabularyCloud('vOtherCloud', metric.other || []);
+    vocabularyCloud('vAllCloud', metric.all || []);
   } catch(e) {
     if(seq !== vocabularySeq) return;
     $('vocabCoverage').textContent = '';
@@ -1598,6 +1721,133 @@ function vocabularyChart(id, items, color){
     series:[{type:'bar',data:items.map(x=>x.count),barMaxWidth:20,itemStyle:{color},
       label:{show:true,position:'right',color:'#8fa1c0',formatter:p=>fmt(p.value)}}]
   });
+}
+function vocabularyCloud(id, items){
+  const root=$(id);
+  root.replaceChildren();
+  if(!items.length){
+    const empty=document.createElement('span');
+    empty.className='vocab-cloud-empty';
+    empty.textContent='暂无符合条件的数据';
+    root.append(empty);
+    return;
+  }
+  const sorted=items.slice(0,40);
+  const counts=sorted.map(item=>Number(item.count)||0);
+  const min=Math.min(...counts),max=Math.max(...counts);
+  const dark=['graphite','smoke'].includes(document.body.dataset.theme);
+  const palette=dark
+    ? ['#69b7ff','#52d6bc','#efbf62','#e78fbd','#b5a1ed','#f2958a','#8fca8c','#79cdd9']
+    : ['#287fa4','#268c75','#a87825','#b8558d','#8164b4','#bf6552','#528a45','#318b99'];
+  sorted.forEach(item=>{
+    const count=Number(item.count)||0;
+    const ratio=max===min ? .58 :
+      (Math.sqrt(count)-Math.sqrt(min))/(Math.sqrt(max)-Math.sqrt(min));
+    const scale=Math.pow(Math.max(0,Math.min(1,ratio)),.72);
+    const seed=vocabularyCloudHash(`${item.term}:${count}`);
+    const word=document.createElement('span');
+    word.className='vocab-cloud-word';
+    word.textContent=item.term;
+    word.title=`${item.term} · ${fmt(item.count)} 次 · ${fmt(item.messages)} 条消息`;
+    word.setAttribute('aria-label',word.title);
+    word.dataset.fontSize=String(15+Math.round(scale*37));
+    word.dataset.rotation=seed%100<38?'90':'0';
+    word.style.fontSize=`${word.dataset.fontSize}px`;
+    word.style.color=palette[seed%palette.length];
+    word.style.opacity=String(.88+scale*.12);
+    root.append(word);
+  });
+  requestAnimationFrame(()=>layoutVocabularyCloud(root));
+}
+function vocabularyCloudHash(value){
+  let hash=2166136261;
+  for(let i=0;i<value.length;i++) hash=Math.imul(hash^value.charCodeAt(i),16777619);
+  return hash>>>0;
+}
+function layoutVocabularyCloud(root){
+  const words=Array.from(root.querySelectorAll('.vocab-cloud-word'));
+  const width=root.clientWidth,height=root.clientHeight;
+  if(!words.length||width<40||height<40) return;
+
+  const cell=2;
+  const columns=Math.ceil(width/cell),rows=Math.ceil(height/cell);
+  let occupied=new Uint8Array(columns*rows);
+  const canvas=layoutVocabularyCloud.canvas||(layoutVocabularyCloud.canvas=document.createElement('canvas'));
+  const ctx=canvas.getContext('2d');
+  const family=getComputedStyle(root).fontFamily;
+  const pad=1;
+  const markRect=(x0,y0,x1,y1)=>{
+    const left=Math.max(0,Math.floor(x0/cell)),right=Math.min(columns-1,Math.floor(x1/cell));
+    const top=Math.max(0,Math.floor(y0/cell)),bottom=Math.min(rows-1,Math.floor(y1/cell));
+    for(let y=top;y<=bottom;y++) for(let x=left;x<=right;x++) occupied[y*columns+x]=1;
+  };
+  const isFree=(x0,y0,x1,y1)=>{
+    const left=Math.floor(x0/cell),right=Math.floor(x1/cell);
+    const top=Math.floor(y0/cell),bottom=Math.floor(y1/cell);
+    if(left<0||top<0||right>=columns||bottom>=rows) return false;
+    for(let y=top;y<=bottom;y++) for(let x=left;x<=right;x++) if(occupied[y*columns+x]) return false;
+    return true;
+  };
+  const measure=(word,fontSize,rotation)=>{
+    ctx.font=`700 ${fontSize}px ${family}`;
+    const textWidth=Math.ceil(ctx.measureText(word.textContent).width);
+    const textHeight=Math.ceil(fontSize*1.16);
+    return rotation==='90'
+      ? {width:textHeight,height:textWidth}
+      : {width:textWidth,height:textHeight};
+  };
+
+  const area=words.reduce((sum,word)=>{
+    const box=measure(word,Number(word.dataset.fontSize)||16,'0');
+    return sum+(box.width+pad*2)*(box.height+pad*2);
+  },0);
+  const scale=Math.min(2.2,Math.sqrt(width*height*.52/Math.max(1,area)));
+  const shortest=Math.min(width,height);
+  let positions=[];
+  // Try a slightly smaller size if long phrases leave too many words outside.
+  for(let attempt=0;attempt<3;attempt++){
+    occupied.fill(0);
+    const sizeScale=scale*Math.pow(.9,attempt);
+    positions=words.map(word=>{
+      let fontSize=Math.max(11,Math.round((Number(word.dataset.fontSize)||16)*sizeScale));
+      let rotation=word.dataset.rotation==='90'?'90':'0';
+      let box=measure(word,fontSize,rotation);
+      const other=rotation==='90'?'0':'90';
+      const otherBox=measure(word,fontSize,other);
+      const preferredFit=Math.min((width-pad*4)/box.width,(height-pad*4)/box.height,1);
+      const otherFit=Math.min((width-pad*4)/otherBox.width,(height-pad*4)/otherBox.height,1);
+      if(otherFit>preferredFit){rotation=other;box=otherBox;}
+      const fit=Math.min((width-pad*4)/box.width,(height-pad*4)/box.height,1);
+      if(fit<1){fontSize=Math.max(11,Math.floor(fontSize*fit));box=measure(word,fontSize,rotation);}
+
+      const phase=(vocabularyCloudHash(word.textContent)%6283)/1000;
+      for(let step=0;step<5500;step++){
+        const angle=phase+step*.075;
+        const radius=step*.037;
+        const x=width/2+Math.cos(angle)*radius*width/shortest;
+        const y=height/2+Math.sin(angle)*radius*height/shortest;
+        const x0=x-box.width/2-pad,y0=y-box.height/2-pad;
+        const x1=x+box.width/2+pad,y1=y+box.height/2+pad;
+        if(!isFree(x0,y0,x1,y1)) continue;
+        markRect(x0,y0,x1,y1);
+        return {x,y,fontSize,rotation};
+      }
+      return null;
+    });
+    if(positions.filter(Boolean).length>=Math.min(words.length,36)) break;
+  }
+  words.forEach((word,index)=>{
+    const position=positions[index];
+    word.hidden=!position;
+    if(!position) return;
+    word.style.left=`${position.x}px`;
+    word.style.top=`${position.y}px`;
+    word.style.fontSize=`${position.fontSize}px`;
+    word.style.setProperty('--vocab-rotation',`${position.rotation}deg`);
+  });
+}
+function layoutVocabularyClouds(){
+  document.querySelectorAll('.vocab-cloud').forEach(layoutVocabularyCloud);
 }
 
 // ---------------- 双人报告 ----------------
@@ -2340,7 +2590,10 @@ function set(id, opt){
   if(!charts[id]) charts[id] = echarts.init($(id));
   charts[id].setOption(themedOption(opt), true);
 }
-window.addEventListener('resize', ()=>{ Object.values(charts).forEach(c=>c.resize()); });
+window.addEventListener('resize', ()=>{
+  Object.values(charts).forEach(c=>c.resize());
+  layoutVocabularyClouds();
+});
 
 initScreen();
 lucide.createIcons();

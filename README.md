@@ -4,6 +4,8 @@
 
 它不把聊天内容上传到服务器，也不需要 WeFlow。登录电脑微信后，程序可以尝试读取本机可访问的聊天数据库，建立本地统计索引。
 
+当前推荐版本为 V4.0.5，修复启动时命令行窗口反复闪现的问题，并保留 V4.0.4 的密集词云改进。
+
 ## 功能
 
 - 自动发现并读取本机微信聊天数据
@@ -21,7 +23,7 @@
 
 推荐从 [Releases](https://github.com/Iridescent-w/wechat-chat-stats/releases) 下载最新 Windows 便携版。
 
-1. 下载 `wechat-chat-stats-v4.0.1-win64.zip`。
+1. 在 [V4.0.5 发布页](https://github.com/Iridescent-w/wechat-chat-stats/releases/tag/v4.0.5) 下载 `微信聊天统计-v4.0.5-启动弹窗修复-win64.zip`。
 2. 解压到普通、可写的文件夹。
 3. 双击 `微信聊天统计.exe`。
 4. 登录电脑微信，打开网页中的“数据”页。
@@ -49,8 +51,8 @@
 在源码目录运行：
 
 ```powershell
-go test ./...
-go run . --port 7860
+go test .
+go run . --nobrowser --port 7860
 ```
 
 然后用浏览器打开 `http://127.0.0.1:7860/`。

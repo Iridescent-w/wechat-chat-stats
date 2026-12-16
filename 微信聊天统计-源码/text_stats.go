@@ -45,6 +45,12 @@ type textMonth struct {
 	Other int    `json:"other"`
 }
 
+type textDay struct {
+	Date  string `json:"date"`
+	Self  int    `json:"self"`
+	Other int    `json:"other"`
+}
+
 type textAnalysis struct {
 	self, other    textSide
 	previousTS     int64
@@ -54,6 +60,7 @@ type textAnalysis struct {
 	turnHasText    bool
 	first, last    int64
 	months         map[string]*textMonth
+	days           map[string]*textDay
 }
 
 func (a *textAnalysis) flush() {
@@ -105,10 +112,19 @@ func (a *textAnalysis) add(sender int, ts int64, typ, content string, threshold 
 	if a.months[m] == nil {
 		a.months[m] = &textMonth{Month: m}
 	}
+	date := timeUnix(ts).Format("2006-01-02")
+	if a.days == nil {
+		a.days = map[string]*textDay{}
+	}
+	if a.days[date] == nil {
+		a.days[date] = &textDay{Date: date}
+	}
 	if sender == 1 {
 		a.months[m].Self += n
+		a.days[date].Self += n
 	} else {
 		a.months[m].Other += n
+		a.days[date].Other += n
 	}
 }
 
@@ -119,7 +135,12 @@ func (a *textAnalysis) report(name string, threshold int) map[string]interface{}
 		months = append(months, *m)
 	}
 	sort.Slice(months, func(i, j int) bool { return months[i].Month < months[j].Month })
-	return map[string]interface{}{"chat": name, "self": a.self.report(), "other": a.other.report(), "first": a.first, "last": a.last, "months": months, "long_threshold": threshold}
+	days := make([]textDay, 0, len(a.days))
+	for _, day := range a.days {
+		days = append(days, *day)
+	}
+	sort.Slice(days, func(i, j int) bool { return days[i].Date < days[j].Date })
+	return map[string]interface{}{"chat": name, "self": a.self.report(), "other": a.other.report(), "first": a.first, "last": a.last, "months": months, "daily": days, "long_threshold": threshold}
 }
 
 // Empty chat produces one comparison row per conversation, with a single ordered scan.

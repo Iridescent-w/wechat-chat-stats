@@ -50,6 +50,10 @@ func TestTextBinsComparisonAndDateFilter(t *testing.T) {
 	if len(all) != 2 || !reflect.DeepEqual(all[0], single) {
 		t.Fatal("comparison differs from detail")
 	}
+	daily := single["daily"].([]textDay)
+	if len(daily) != 1 || daily[0].Self != s["characters"] || daily[0].Other != 0 {
+		t.Fatalf("wrong daily character totals: %+v", daily)
+	}
 	changed := d.TextStats("A", 300)["self"].(map[string]interface{})
 	if changed["long_messages"] != 1 || changed["mean"] != s["mean"] {
 		t.Fatal("threshold affected other statistics")

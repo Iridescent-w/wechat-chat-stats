@@ -1,0 +1,30 @@
+{
+  "version": "4.0.3",
+  "date": "2026-12-16",
+  "package": "微信聊天统计-v4.0.3-日历与读取修复-win64.zip",
+  "package_bytes": 62029376,
+  "package_entries": 2926,
+  "sha256": "c427c71eb3628f3d34c7272ea25fd925a55809aacb9ac7fb14da168dd9d19e95",
+  "tests": {
+    "go_test": "passed",
+    "go_vet": "passed",
+    "embedded_javascript_syntax": "passed",
+    "calendar_date_boundaries": "passed: leap year, partial-month overlap, non-overlap",
+    "python_reader_tests": "passed: 5 tests",
+    "python_runtime_imports": "passed: wechatauto, cryptography, winsdk, zstandard",
+    "release_archive_contents": "passed: includes runtime/python.exe and scripts/decrypt_wechat.py",
+    "personal_chat_data_scan": "passed: no app-level data directory, database, JSONL, or backup; vendor runtime modules are included",
+    "extracted_reader_help": "passed",
+    "extracted_application": "passed: version 4.0.3, root HTTP 200, sync GET rejected with HTTP 405",
+    "browser_synthetic_data": "passed: monthly totals, percentages, natural-day averages, empty days, out-of-range months, heat levels",
+    "browser_mobile_layout": "passed: 390px viewport without horizontal overflow",
+    "browser_console": "passed: no page errors"
+  },
+  "real_wechat_sync": "not attempted",
+  "second_computer_test": "not performed",
+  "screenshots": [
+    "总览消息日历.png",
+    "篇幅字符日历.png",
+    "篇幅字符日历-窄屏.png"
+  ]
+}

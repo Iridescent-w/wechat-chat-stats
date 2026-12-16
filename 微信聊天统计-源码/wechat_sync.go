@@ -117,8 +117,15 @@ func runWeChatSync() {
 
 	python := filepath.Join(wd, "runtime", "python.exe")
 	script := filepath.Join(wd, "scripts", "decrypt_wechat.py")
-	if !isRegularFile(python) || !isRegularFile(script) {
-		failWeChatSync("便携读取组件不完整，请重新解压 V4.0 完整程序包。")
+	missing := make([]string, 0, 2)
+	if !isRegularFile(python) {
+		missing = append(missing, `runtime\python.exe`)
+	}
+	if !isRegularFile(script) {
+		missing = append(missing, `scripts\decrypt_wechat.py`)
+	}
+	if len(missing) > 0 {
+		failWeChatSync("缺少便携读取组件：" + strings.Join(missing, "、") + "。请将完整 V4.0.4 压缩包解压到新文件夹后运行，不要只复制 EXE。")
 		return
 	}
 	if GDB.Indexing() {
@@ -147,12 +154,12 @@ func runWeChatSync() {
 	})
 	cmd := exec.Command(python, script, "--out", exportPath, "--work-dir", workDir)
 	cmd.Env = replaceEnvironment(os.Environ(), map[string]string{
-		"TMP":                    workDir,
-		"TEMP":                   workDir,
-		"WECHATAUTO_KEYS_DIR":    filepath.Join(workDir, "keys"),
+		"TMP":                     workDir,
+		"TEMP":                    workDir,
+		"WECHATAUTO_KEYS_DIR":     filepath.Join(workDir, "keys"),
 		"PYTHONDONTWRITEBYTECODE": "1",
-		"PYTHONNOUSERSITE":       "1",
-		"PYTHONUTF8":             "1",
+		"PYTHONNOUSERSITE":        "1",
+		"PYTHONUTF8":              "1",
 	})
 	cmd.Stdout = io.Discard
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}

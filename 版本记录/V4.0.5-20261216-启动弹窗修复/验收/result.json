@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-16",
+  "version": "4.0.5",
+  "release_zip_sha256": "1183a339f32d96d291eea92a4232559e3230c9e3dfde0bcf4d131e8a9c5fc0ac",
+  "release_zip_bytes": 66868387,
+  "checks": {
+    "go_test": "passed",
+    "go_vet": "passed",
+    "windows_amd64_gui_build": "passed",
+    "browser_launch": "passed: packaged V4.0.5 started and served HTTP 200 with API version 4.0.5",
+    "no_recurring_console_processes": "passed: observed 10 seconds after auto-open launch, zero new cmd.exe or tasklist.exe processes",
+    "browser_close_stops_service": "not directly tested to avoid closing existing browser windows",
+    "package_contains_chat_data": "passed: built from the original clean V4.0.4 archive; no database, JSONL, or backup files"
+  }
+}
